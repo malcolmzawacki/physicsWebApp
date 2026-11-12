@@ -9,11 +9,19 @@ useful evidence but are not current completion claims.
 
 ## Site scope and tracking
 
+Newton's Second Law navigation (2026-11-12): New Question is back in the main
+activity below the answer area so students can skip a question or continue after
+an incorrect answer without changing difficulty. It retains difficulty and solve-for
+selection, resets answer feedback, and does not award stars or record a skipped
+question as an answer check. Regression checks cover skipping before submission
+and after incorrect answers on Easy, Medium, and Hard.
+
 Newton's Second Law classroom layout (2026-10-27): Medium/Hard organizing-help
 feedback now appears directly under its own input in each given/calculation
 column, including correct, incorrect and changed-entry messages. The final Submit
-button is primary/red, and New Question lives in the sidebar, away from the final
-answer form. These button-layout options are enabled only on Newton's Second Law;
+button is primary/red. New Question was initially moved to the sidebar; the
+2026-11-12 navigation update above restores it to the main activity. The primary
+Submit option is enabled only on Newton's Second Law;
 other standard pages retain their existing controls. Organizer checking remains
 independent of final scoring. The force-setup regression checks cover feedback
 placement, form isolation, reset, scoring and progression across difficulties.

@@ -64,7 +64,8 @@ def main():
     prefix = "newtons_2nd"
     assert not app.exception
     assert next(b for b in app.button if b.label == "Submit").proto.type == "primary"
-    assert any(b.label == "New Question" for b in app.sidebar.button)
+    assert any(b.label == "New Question" for b in app.main.button)
+    assert not any(b.label == "New Question" for b in app.sidebar.button)
     assert not any(b.label == "Submit" for b in app.sidebar.button)
     for target_id in [o["id"] for o in options] + ["mixed"]:
         app.selectbox(key=prefix + "_solve_for_select").select(target_id).run()
@@ -130,6 +131,34 @@ def main():
     app.selectbox(key=prefix + "_difficulty_select_unified").select("Easy").run()
     assert not app.exception and any(e.label == "Organizing help" for e in app.expander)
     assert app.session_state[prefix + "_setup_submission"] is None
+    # Students can skip both unanswered and incorrect questions at every level.
+    for difficulty in ("Easy", "Medium", "Hard"):
+        app.selectbox(key=prefix + "_difficulty_select_unified").select(difficulty).run()
+        target = app.session_state[prefix + "_solve_for"]
+        stars = app.session_state[prefix + "_stars"]
+        history_count = len(app.session_state["practice_answer_history"])
+        for submit_wrong in (False, True):
+            qid = app.session_state[prefix + "_question_id"]
+            if submit_wrong:
+                for field in app.text_input:
+                    if "setup_input" not in field.key and "force_plan" not in field.key:
+                        field.set_value("-12345")
+                next(b for b in app.main.button if b.label == "Submit").click().run()
+                assert not app.exception and app.error
+                assert app.session_state[prefix + "_submitted"]
+                assert app.session_state[prefix + "_last_result"] is False
+                assert app.session_state[prefix + "_question_id"] == qid
+                history_count += 1
+            next(b for b in app.main.button if b.label == "New Question").click().run()
+            assert not app.exception
+            assert app.session_state[prefix + "_question_id"] == qid + 1
+            assert app.session_state[prefix + "_difficulty"] == difficulty
+            assert app.session_state[prefix + "_solve_for"] == target
+            assert not app.session_state[prefix + "_submitted"]
+            assert not app.error
+            assert not next(b for b in app.main.button if b.label == "Submit").disabled
+            assert app.session_state[prefix + "_stars"] == stars
+            assert len(app.session_state["practice_answer_history"]) == history_count
     print(f"Newton's Second Law: {count} Easy cases, all targets/Mixed, feedback, export, independent forms, scoring, progression, and Medium/Hard prototype transitions passed.")
 
 
