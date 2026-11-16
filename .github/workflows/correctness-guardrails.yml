@@ -40,6 +40,8 @@ jobs:
         run: |
           python tools/test_activity_flow.py
           python tools/test_session_progress.py
+          python tools/test_calculator.py
+          node tools/test_calculator_panel.js
           python tools/test_progress_storage.py
           node tools/test_progress_storage_frontend.js
           python tools/test_relative_motion_page.py
