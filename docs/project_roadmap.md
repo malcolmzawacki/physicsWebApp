@@ -9,6 +9,12 @@ and review ledger for execution and evidence.
 
 ## Product direction: broader entry points and growing independence
 
+The [Momentum and collisions activity aspirations](momentum_aspirations.md)
+catalog eight Concept Builders and eight Interactives. Five pilots from phases
+1 and 2 are available locally in the Momentum menu for review, including impulse
+tables and a sticking-collision ledger. Later phases include conservation
+judgments, guided experiments, and extensions into two dimensions and rotation.
+
 The [Newton's Laws activity aspirations](newtons_laws_aspirations.md) assess the
 eight Interactives and thirteen Concept Builders in that reference unit and
 propose a phased implementation sequence. This is a scoped future candidate,

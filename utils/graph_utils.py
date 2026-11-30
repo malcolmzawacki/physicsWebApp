@@ -13,6 +13,9 @@ def embed_graph_in_doc(target, fig, width_inches=5):
     if hasattr(target, "add_picture"):
         target.add_picture(image, width=Inches(width_inches))
     else:
-        paragraph = target.add_paragraph()
+        # Reuse a cell's existing empty paragraph rather than add a blank line.
+        paragraph = target.paragraphs[-1] if target.paragraphs else target.add_paragraph()
+        if paragraph.text or paragraph._p.xpath('.//w:drawing | .//m:oMath'):
+            paragraph = target.add_paragraph()
         run = paragraph.add_run()
         run.add_picture(image, width=Inches(width_inches))

@@ -25,42 +25,64 @@ def _panels(spec, problem_type=None, difficulty=None):
         panels = spec["panels"]
         columns = spec.get("columns", 1 if len(panels) == 1 else 2)
         rows = (len(panels)+columns-1)//columns
-        figure = Figure(figsize=(3 if columns == 1 else 6, (1.65 if columns == 4 else 2.0)*rows), facecolor="white")
+        ranking_board = all(panel["kind"] == "rank" for panel in panels)
+        figure = Figure(figsize=(7.1 if columns == 4 else 3 if columns == 1 else 6,
+                                (2.1 if ranking_board else 1.45 if columns == 4 else 2.0)*rows), facecolor="white")
         for i, panel in enumerate(panels):
             ax = figure.add_subplot(rows, columns, i+1)
             kind, data = panel["kind"], panel["data"]
             if kind == "blank":
                 ax.plot(0, 0, "ko", markersize=5)
                 ax.set(xlim=(-2,2), ylim=(-2,2), aspect="equal")
+            elif kind == "rank":
+                # Draw annotations at print size rather than shrink browser cards.
+                ax.set(xlim=(-2.9,2.9), ylim=(-2.7,2.7), aspect="equal")
+                forces = [(data["push"],1,0,"P"), (data["pull"],-1,0,"T"),
+                          (10*data["mass"],0,1,"N"), (10*data["mass"],0,-1,"W")]
+                for force, dx, dy, symbol in forces:
+                    if force:
+                        length = 2.05*force/spec["scale"]
+                        ax.annotate("", xy=(dx*length,dy*length), xytext=(0,0),
+                                    arrowprops=dict(arrowstyle="-|>",color="black",lw=1,mutation_scale=9))
+                        ax.text(dx*2.5,dy*2.45,symbol,fontsize=8.5,ha="center",va="center")
+                ax.plot(0,0,"ko",markersize=3)
+                ax.text(.5,-.13,f'P = {data["push"]} N right\nT = {data["pull"]} N left',
+                        transform=ax.transAxes,ha="center",va="top",fontsize=8.5)
             elif kind == "forces" and columns == 4:
                 # Draw at final print size so labels stay readable in four-across rows.
-                ax.set(xlim=(-2.6,2.6),ylim=(-2.5,2.5),aspect="equal")
+                ax.set(xlim=(-2.6,2.6),ylim=(-2.05,2.05),aspect="equal")
                 for item in data:
                     dx,dy = diagrams.DIRECTIONS[item["direction"]]
+                    parallel = [a for a in data if a["direction"] == item["direction"]]
+                    offset = (parallel.index(item) - (len(parallel)-1)/2) * .28
+                    ox, oy = (offset, 0) if dy else (0, offset)
                     length = 1.05 if item["size"] == 1 else 1.75
-                    x,y = dx*length,dy*length
-                    ax.annotate("",xy=(x,y),xytext=(0,0),
+                    x,y = dx*length+ox,dy*length+oy
+                    ax.annotate("",xy=(x,y),xytext=(ox,oy),
                         arrowprops=dict(arrowstyle="-|>",color="black",lw=1,mutation_scale=9))
-                    ax.text(.18 if dy else x/2, y if dy else (.35 if dx>0 else -.35),
-                        diagrams.SHORT_LABELS[item["force"]],fontsize=7.5,color="black",
-                        ha="left" if dy else "center",va="center")
+                    label_x = (-.34 if ox < 0 else .34) if dy else x/2
+                    label_y = y if dy else (.35 if (oy > 0 or (not oy and dx > 0)) else -.35)
+                    ax.text(label_x, label_y,
+                        diagrams.SHORT_LABELS[item["force"]],fontsize=8.5,color="black",
+                        ha=("right" if ox < 0 else "left") if dy else "center",va="center")
                 ax.plot(0,0,"ko",markersize=3)
                 if not data:
-                    ax.text(0,-.7,"No forces",fontsize=7.5,ha="center")
+                    ax.text(0,-.7,"No forces",fontsize=8.5,ha="center")
             else:
                 if kind == "forces":
                     png = diagrams.render_force_diagram(tuple(diagrams.ForceArrow(**a) for a in data))
                 elif kind == "change":
                     png = change.render_change_diagram(change.ForceState(**data))
-                elif kind == "rank":
-                    png = ranking.render_rank_diagram(ranking.RankCase(**data), spec["scale"])
                 else:
                     history = next(m for m in motion.MOTIONS if m.id == data["id"])
                     png = motion.render_motion(history, data["axis"]) if kind == "dots" else motion.render_motion_graph(history, data["graph"])
                 pixels = mpimg.imread(io.BytesIO(png))
                 ax.imshow(pixels[:,:,:3].mean(axis=2), cmap="gray", vmin=0, vmax=1)
             ax.axis("off")
-            ax.set_title(panel["label"], color="black", fontsize=11)
+            if kind not in ("change", "blank"):
+                title = panel["label"] + (f'\nm = {data["mass"]} kg' if kind == "rank" else "")
+                ax.set_title(title, color="black", fontsize=9 if kind == "rank" else 11,
+                             pad=2 if columns == 4 else 6)
         figure.tight_layout(pad=.5)
         return figure
 
@@ -118,7 +140,7 @@ class ConceptualWorksheet(BaseGenerator):
                 panels = [dict(kind="forces", data=[asdict(a) for a in o["arrows"]], label=LETTERS[i]) for i,o in enumerate(options)]
                 answer = next(LETTERS[i] for i,o in enumerate(options) if diagrams.diagram_matches(case, o["arrows"])) + ": " + case.explanation
             else:
-                panels = [dict(kind="blank", data=None, label="Draw forces on this object")]
+                panels = [dict(kind="blank", data=None, label="")]
                 answer = diagrams.describe_diagram(case.arrows) + " " + case.explanation
         elif self.family == "motion":
             context, display = problem_type.split(" / ")
@@ -143,11 +165,12 @@ class ConceptualWorksheet(BaseGenerator):
             spec["options"] = [asdict(o) for o in options]
             prompt = "A cart stays on a level frictionless track; air resistance is ignored. " + case.motion + " " + case.request
             prompt += " Change exactly one interaction. Select ALL valid changes.\n" + "\n".join(f"{LETTERS[i]}. {change.change_description(case.initial,o)}" for i,o in enumerate(options))
-            panels = [dict(kind="change",data=asdict(case.initial),label="Before the change")]
+            panels = [dict(kind="change",data=asdict(case.initial),label="")]
             answer = "; ".join(LETTERS[i] for i,o in enumerate(options) if change.accepted(case,o)) + ": " + change.explanation(case)
         else:
             quantity, comparison, masses, ties = problem_type.split(" / ")
             cases = ranking.make_board(quantity,comparison,masses,ties == "With ties")
+            spec["columns"] = 4
             prompt = f"Rank {quantity.lower()} by {comparison.lower()}, greatest to least. Equal values tie. Right is positive. The carts stay on level frictionless tracks; air resistance is ignored. P is a rightward push; T is a leftward rope pull; N and W balance vertically. All panels share one arrow scale."
             panels = [dict(kind="rank",data=asdict(c),label=LETTERS[i]) for i,c in enumerate(cases)]
             spec["scale"] = max(max(c.push,c.pull,10*c.mass) for c in cases)
@@ -160,6 +183,10 @@ class ConceptualWorksheet(BaseGenerator):
         if panels:
             result["diagram_data"] = spec
             result["graph_doc_width"] = 2.7 if len(panels) == 1 else 5.7
+            if self.family in ("match", "ranking"):
+                result["graph_doc_width"] = 7.1
+            elif len(panels) == 1 and self.family != "builder":
+                result.update(inset_diagram=True, inset_doc_width=2.7, inset_crop=True)
         return result
 
 

@@ -6,9 +6,9 @@ Open Kinematics > Create a worksheet. Each section offers Constant Motion, Accel
 
 sections, each with its own activity and problem type, difficulty, solve-for target and count.
 
-The provisional cap is 20 questions across the whole worksheet, enforced before
+The cap is 30 questions across the whole worksheet, enforced before
 
-any questions are generated. There can be at most 20 nonempty sections.
+any questions are generated. There can be at most 30 nonempty sections.
 
 Choose writing
 
@@ -178,7 +178,7 @@ internal compatibility value, not a student-facing tier.
 
 Students circle direction and motion state choices beside each black-and-white
 
-plot. The twenty-question total includes graph questions. Graph matching is available as a separate activity.
+plot. The thirty-question total includes graph questions. Graph matching is available as a separate activity.
 
 
 
@@ -257,7 +257,7 @@ Open **Dynamics > Create a worksheet**, or use a Forces activity shortcut.
 High School offers Newton's Second Law. Advanced also offers Center of Mass,
 Tension, Atwood Machines, and Inclined Planes, matching practice navigation.
 Atwood and Inclines retain their Medium-only setting. Solve-for choices reuse
-practice's registry. The existing 20-question total cap applies.
+practice's registry. The shared 30-question total cap applies.
 
 `render_unit_worksheet(unit)` shares generation, download and preview behavior.
 `UNIT_ACTIVITIES` restricts visible choices; separate session prefixes preserve
@@ -326,7 +326,7 @@ Each section uses two three-column rows: Activity / Problem type / Difficulty,
 then Solve for / Question count / Writing space. A short options row contains
 answer boxes, optional diagrams where supported, and Remove section. Required
 motion graphs remain included. A worksheet outline above the sections shows
-activities, types, counts and the total against the shared 20-question cap.
+activities, types, counts and the total against the shared 30-question cap.
 Answer key remains document-wide.
 
 Layout settings are stored separately from question requests and paired with
@@ -399,3 +399,36 @@ numerical Forces coverage. Actual PDF samples are visually checked separately.
 Recognizing Forces prints its seven options in two columns (A–D and E–G).
 Free-body diagram matching uses one compact four-across row, with labels drawn
 at print size rather than shrinking the browser artwork.
+
+## Print density (2026-11-12)
+
+Generated documents use half-inch margins on every side, single line spacing,
+and no inherited body-paragraph gaps. Each question retains a six-point separator
+and stays together on one page. Required trailing paragraphs after nested tables
+are reduced to one point without reducing answer boxes or drawing workspaces.
+
+Writing space now defaults to **None**. Each section independently offers None,
+Small (quarter inch), Medium (half inch), or Large (one inch). Existing Compact,
+Standard, and Extra writing space settings retain their numeric meanings.
+Changing these options reuses the sampled questions and answers.
+
+Single reference diagrams in conceptual Dynamics appear beside their prompts;
+drawing workspaces remain below. Free-body matching uses a shorter, wider print
+canvas with larger force labels and separated parallel arrows/labels. Nested
+layout and answer-table widths use the available page/cell width.
+
+Validation includes the student and conceptual Dynamics worksheet suites and
+rendered comparisons with identical sampled cases. A seeded 20-question free-body
+matching sample fell from ten question pages (previous Compact) to six (None),
+with whole-question pagination retained. Page counts depend on question content.
+
+Follow-up refinements: Recognizing Forces reserves one blank line before its
+choices and one after. Ranking panels A–D print in one row with native print-size
+annotations and a shared arrow scale. The Change of State image caption uses a
+smaller nine-point font. Final-answer boxes default off, with the existing checkbox
+available to opt in; explicit saved preferences remain respected.
+
+The worksheet limit is now 30 questions total (up to 30 nonempty sections), with
+the UI and server using one shared limit. Change of State and Free-Body Diagram
+Builder omit their redundant image captions; the question prompt provides the
+instructions. Stored diagrams with the former captions also render without them.

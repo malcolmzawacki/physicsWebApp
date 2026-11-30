@@ -20,6 +20,43 @@ from xtrct_docs.pdf_preview import page_summary, render_page
 
 
 class Worksheets(unittest.TestCase):
+    def test_density_options_preserve_content_and_whole_questions(self):
+        sections = generate_sections([("Match the Free-Body Diagram", "All contexts", "Standard", "mixed", 2)])
+        original = repr(sections)
+        prompt_texts = None
+        for spacing, inches in [("None", 0), ("Compact", .25), ("Standard", .5), ("Extra writing space", 1)]:
+            document = Document(io.BytesIO(render_document(sections, spacing, True)))
+            for section in document.sections:
+                for margin in (section.top_margin, section.bottom_margin, section.left_margin, section.right_margin):
+                    self.assertAlmostEqual(margin.inches, .5)
+            normal = document.styles["Normal"].paragraph_format
+            self.assertEqual(normal.space_after.pt, 0)
+            self.assertEqual(normal.line_spacing, 1)
+            current = [table.cell(0, 0).paragraphs[0].text for table in document.tables]
+            if prompt_texts is None:
+                prompt_texts = current
+            self.assertEqual(current, prompt_texts)
+            for table in document.tables:
+                self.assertTrue(table.rows[0]._tr.xpath('./w:trPr/w:cantSplit'))
+                blanks = [p for p in table.cell(0, 0).paragraphs if not p.text and not p._p.xpath('.//w:drawing')]
+                self.assertEqual(len(blanks), 1 if inches else 0)
+                if inches:
+                    self.assertAlmostEqual(blanks[0].paragraph_format.line_spacing.inches, inches)
+            self.assertEqual(len(document.inline_shapes), 2)
+        self.assertEqual(repr(sections), original)
+
+    def test_choice_table_has_blank_line_separators(self):
+        sections = generate_sections([("Recognizing Forces", "All contexts", "Standard", "mixed", 1)])
+        document = Document(io.BytesIO(render_document(sections, "None", False)))
+        cell = document.tables[0].cell(0, 0)
+        self.assertEqual(len(cell.tables), 1)
+        self.assertIn("A.", cell.tables[0].cell(0, 0).text)
+        spacer = cell.paragraphs[-1]
+        self.assertEqual(spacer.text, "")
+        self.assertEqual(spacer.paragraph_format.line_spacing.pt, 1)
+        self.assertTrue(cell.tables[0].cell(0, 0).text.endswith("\n"))
+        self.assertTrue(cell.paragraphs[0].runs[-1]._r.xpath('./w:br'))
+
     def test_tension_worksheet_prompt_reuses_givens(self):
         from utils.generators.forces.tension_generator import TensionGenerator
         generator = TensionGenerator()
@@ -123,8 +160,8 @@ class Worksheets(unittest.TestCase):
             app.checkbox(key=second + "diagrams").check().run()
             app.checkbox(key=second + "answer_boxes").uncheck().run()
             app.checkbox(key=second + "organizing_help").check().run()
-            self.assertEqual(app.selectbox(key=prefix + "spacing").value, "Compact")
-            self.assertTrue(app.checkbox(key=prefix + "answer_boxes").value)
+            self.assertEqual(app.selectbox(key=prefix + "spacing").value, "None")
+            self.assertFalse(app.checkbox(key=prefix + "answer_boxes").value)
             self.assertEqual(app.button(key=prefix + "generate").label, "Update layout")
             app.button(key=prefix + "generate").click().run()
             self.assertEqual(repr(app.session_state[prefix + "result"]["sections"]), original)
@@ -134,6 +171,8 @@ class Worksheets(unittest.TestCase):
 
     def test_answer_boxes_are_optional(self):
         sections = generate_sections([("Tension", "Suspension", "Medium", "mixed", 3)])
+        default = Document(io.BytesIO(render_document(sections, "None", False)))
+        self.assertNotIn("Final Answers:", default.element.xml)
         original = repr(sections)
         keys = []
         for enabled in (True, False):
@@ -360,14 +399,17 @@ class Worksheets(unittest.TestCase):
         self.assertFalse(app.exception)
 
     def test_multiple_sections_and_total_cap(self):
-        sections = generate_sections([("No Time", "Easy", "mixed", 6), ("No Distance", "Hard", "mixed", 6)])
+        sections = generate_sections([("No Time", "Easy", "mixed", 15), ("No Distance", "Hard", "mixed", 15)])
         doc = Document(io.BytesIO(render_document(sections, "Standard", True)))
-        self.assertEqual(len(doc.tables), 12)
+        self.assertEqual(len(doc.tables), 30)
         self.assertTrue(any("Section 2: Accelerated Motion: No Distance" in p.text for p in doc.paragraphs))
         with patch("utils.worksheet_ui.DocumentGenerator.question") as question:
             with self.assertRaises(ValueError):
-                generate_sections([("Mixed", "Easy", "mixed", 11)] * 2)
+                generate_sections([("Mixed", "Easy", "mixed", 16)] * 2)
             question.assert_not_called()
+        with self.assertRaises(ValueError):
+            render_document([{**sections[0], "problems": sections[0]["problems"] * 2 + sections[0]["problems"][:1]}],
+                            "None", False)
 
     def test_waiting_and_busy_recovery(self):
         stages = []
@@ -419,7 +461,7 @@ class Worksheets(unittest.TestCase):
             app.selectbox(key=PREFIX + "section_1_kind").select("No Time").run()
             app.button(key=PREFIX + "generate").click().run()
             self.assertEqual(len(app.session_state[PREFIX + "result"]["sections"]), 2)
-            app.number_input(key=PREFIX + "count").set_value(20).run()
+            app.number_input(key=PREFIX + "count").set_value(30).run()
             self.assertTrue(app.button(key=PREFIX + "generate").disabled)
             self.assertFalse(app.get("download_button"))
             app.button(key=PREFIX + "remove_1").click().run()
@@ -441,7 +483,7 @@ class Worksheets(unittest.TestCase):
             if answers:
                 self.assertEqual(document.sections[-1].start_type, 2)  # NEW_PAGE, not ODD_PAGE
         with self.assertRaises(ValueError):
-            build_worksheet("Mixed", "Medium", "mixed", 21, "Standard", True)
+            build_worksheet("Mixed", "Medium", "mixed", 31, "Standard", True)
 
     def test_conversion_failure_and_cleanup(self):
         with patch("xtrct_docs.pdf_converter.libreoffice_path", return_value=None):
@@ -523,8 +565,8 @@ class Worksheets(unittest.TestCase):
             self.assertEqual(app.button(key=PREFIX + "generate").label, "Update layout")
             app.button(key=PREFIX + "generate").click().run()
             self.assertEqual(app.session_state[PREFIX + "result"]["sections"], original)
-            self.assertTrue(app.checkbox(key=PREFIX + "answer_boxes").value)
-            app.checkbox(key=PREFIX + "answer_boxes").uncheck().run()
+            self.assertFalse(app.checkbox(key=PREFIX + "answer_boxes").value)
+            app.checkbox(key=PREFIX + "answer_boxes").check().run()
             self.assertEqual(app.button(key=PREFIX + "generate").label, "Update layout")
             app.button(key=PREFIX + "generate").click().run()
             self.assertEqual(app.session_state[PREFIX + "result"]["sections"], original)

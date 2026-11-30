@@ -26,8 +26,15 @@ other standard pages retain their existing controls. Organizer checking remains
 independent of final scoring. The force-setup regression checks cover feedback
 placement, form isolation, reset, scoring and progression across difficulties.
 
-Calculator preview (2026-10-27): a shared lower-right Calculator button opens a
-scientific pop-over on every routed view. It supports keyboard expressions,
+Calculator panel (updated 2026-11-16): a shared Calculator button opens a movable
+scientific panel on every routed view. Drag its title bar, or focus the title bar
+and use arrow keys (Shift for larger moves). Minimize keeps calculations available;
+Reset position returns the panel to the lower right. Its position and open state
+are remembered in this browser tab, and viewport changes keep it within reach.
+A small browser controller moves the existing keyed Streamlit container; it uses
+the same-origin HTML component bridge supported by the current Streamlit 1.49
+runtime, so this interaction should be rechecked when upgrading Streamlit.
+It supports keyboard expressions,
 arithmetic and scientific functions, degrees/radians, the last answer, and ten
 history entries. Successful calculations clear the input for the next step while
 retaining the result, Ans and history; invalid expressions stay available to edit
@@ -35,8 +42,11 @@ retaining the result, Ans and history; invalid expressions stay available to edi
 the current session; browser refresh starts a new calculator session. Calculator
 widgets run in a fragment to avoid rerunning the activity. No dependencies were
 added. `python tools/test_calculator.py` checks expression restrictions, numeric
-results, keypad callbacks and navigation persistence. Desktop browser layout and
-calculation were checked locally; deployment load times have not been measured.
+results, keypad callbacks and navigation persistence. `node tools/test_calculator_panel.js`
+checks pointer/keyboard movement, viewport bounds, minimize/reset, navigation,
+controller remount cleanup and storage failures. The original pop-over layout was
+checked in a desktop browser; the draggable panel's live browser check is pending.
+Deployment load times have not been measured.
 
 Performance follow-up (2026-10-23): routine browser-save acknowledgements now send
 record IDs and only answers missing from the server, instead of repeatedly

@@ -100,6 +100,11 @@ ACTIVITIES = {
     },
 
     "Momentum": {
+        "Momentum Comparisons": {"handler": "utils.momentum_practice_ui:render_momentum_comparisons", "min_level": "high", "owns_title": True},
+        "Collision Comparisons": {"handler": "utils.momentum_practice_ui:render_collision_comparisons", "min_level": "high", "owns_title": True},
+        "Impulse and Momentum Change Table": {"handler": "utils.momentum_practice_ui:render_impulse_table", "min_level": "high", "owns_title": True},
+        "Hit and Stick Momentum Ledger": {"handler": "utils.momentum_practice_ui:render_sticking_ledger", "min_level": "high", "owns_title": True},
+        "Impulse from Force-Time Graphs": {"handler": "utils.momentum_practice_ui:render_force_area", "min_level": "high", "owns_title": True},
         "Momentum": {"handler": "file:app_pages/1_4.1_Momentum_and_Impulse.py::momentum", "min_level": "high"},
         "Impulse": {"handler": "file:app_pages/1_4.1_Momentum_and_Impulse.py::impulse", "min_level": "high"},
         "Collisions": {"handler": "file:app_pages/1_4.1_Momentum_and_Impulse.py::collisions", "min_level": "high"},

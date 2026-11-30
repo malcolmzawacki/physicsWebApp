@@ -13,6 +13,32 @@ from xtrct_docs.dynamics_activity_adapter import LETTERS
 
 
 class DynamicsWorksheets(unittest.TestCase):
+    def test_print_force_labels_do_not_overlap(self):
+        from dataclasses import asdict
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from xtrct_docs.dynamics_activity_adapter import _panels
+        import random
+        for case in diagrams.CASES:
+            options = diagrams.make_options(case, random.Random(42))
+            spec = {"columns": 4, "panels": [dict(kind="forces", data=[asdict(a) for a in option["arrows"]],
+                      label=LETTERS[i]) for i, option in enumerate(options)]}
+            figure = _panels(spec)
+            try:
+                canvas = FigureCanvasAgg(figure)
+                canvas.draw()
+                renderer = canvas.get_renderer()
+                for ax in figure.axes:
+                    labels = [t for t in ax.texts if t.get_text()]
+                    for i, label in enumerate(labels):
+                        box = label.get_window_extent(renderer)
+                        self.assertTrue(figure.bbox.contains(box.x0, box.y0), case.id)
+                        self.assertTrue(figure.bbox.contains(box.x1, box.y1), case.id)
+                        for other in labels[i+1:]:
+                            self.assertFalse(box.overlaps(other.get_window_extent(renderer)),
+                                             f"{case.id}: {label.get_text()} / {other.get_text()}")
+            finally:
+                figure.clear()
+
     def test_all_settings_and_answer_semantics(self):
         for activity, cls in CONCEPTUAL_FORCES.items():
             g = cls()
@@ -45,9 +71,16 @@ class DynamicsWorksheets(unittest.TestCase):
                         cases = tuple(ranking.RankCase(**p["data"]) for p in spec["panels"])
                         self.assertEqual(p["answers"][0], ranking.ranking_text(ranking.expected_groups(cases,quantity,comparison)))
                         self.assertEqual(len(set(ranking.ranking_value(c,quantity,comparison) for c in cases))<4,ties=="With ties")
+                        self.assertEqual(spec["columns"], 4)
                     if spec["panels"]:
                         fig = g.generate_diagram(spec)
                         self.assertEqual(len(fig.axes),len(spec["panels"]))
+                        if g.family in ("change", "builder"):
+                            self.assertTrue(all(not ax.get_title() for ax in fig.axes))
+                        if g.family == "ranking":
+                            positions = [ax.get_position() for ax in fig.axes]
+                            self.assertTrue(all(abs(p.y0-positions[0].y0)<.001 for p in positions))
+                            self.assertEqual([ax.get_title().splitlines()[0] for ax in fig.axes], list(LETTERS))
                         fig.clear()
 
     def test_builder_controls_and_shortcuts(self):

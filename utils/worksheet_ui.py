@@ -66,7 +66,8 @@ TEXT_ONLY_ADAPTERS = {"Distance & Displacement", "Relative Motion", "Center of M
 def available_activities(unit="Kinematics"):
     return [name for name in UNIT_ACTIVITIES[unit]
             if ACTIVITY_LEVELS.get(name, "high") == "high" or st.session_state.get("nav_level", "high") == "advanced"]
-SPACING = {"Compact": 0.25, "Standard": 0.5, "Extra writing space": 1.0}
+MAX_QUESTIONS = 30
+SPACING = {"None": 0, "Compact": 0.25, "Standard": 0.5, "Extra writing space": 1.0}
 
 
 def _set_preview_page(page, prefix=PREFIX):
@@ -79,8 +80,8 @@ def generate_sections(requests):
     requests = [("Accelerated Motion", *r) if len(r) == 4 else r for r in requests]
     requests = [(activity, kind, getattr(ACTIVITIES.get(activity), "FIXED_DIFFICULTY", difficulty), target, count)
                 for activity, kind, difficulty, target, count in requests]
-    if not requests or len(requests) > 20:
-        raise ValueError("Choose between 1 and 20 sections")
+    if not requests or len(requests) > MAX_QUESTIONS:
+        raise ValueError(f"Choose between 1 and {MAX_QUESTIONS} sections")
     total = 0
     for activity, kind, difficulty, target, count in requests:
         if activity not in ACTIVITIES:
@@ -88,13 +89,13 @@ def generate_sections(requests):
         generator = ACTIVITIES[activity]()
         if kind not in generator.get_problem_types() or difficulty not in activity_difficulties(activity):
             raise ValueError("Unsupported worksheet topic or difficulty")
-        if type(count) is not int or not 1 <= count <= 20:
+        if type(count) is not int or not 1 <= count <= MAX_QUESTIONS:
             raise ValueError("Unsupported question count")
         if target not in [MIXED] + [o["id"] for o in target_options(generator, kind, difficulty)]:
             raise ValueError("Unsupported worksheet target")
         total += count
-    if total > 20:
-        raise ValueError("Choose no more than 20 questions across all sections")
+    if total > MAX_QUESTIONS:
+        raise ValueError(f"Choose no more than {MAX_QUESTIONS} questions across all sections")
     sections = []
     generators = {}
     for activity, kind, difficulty, target, count in requests:
@@ -134,8 +135,8 @@ def generate_sections(requests):
     return sections
 
 
-def render_document(sections, spacing, answers, title="Kinematics Practice", diagrams=False, answer_boxes=True, section_layouts=None):
-    if spacing not in SPACING or not 1 <= sum(len(s["problems"]) for s in sections) <= 20:
+def render_document(sections, spacing, answers, title="Kinematics Practice", diagrams=False, answer_boxes=False, section_layouts=None):
+    if spacing not in SPACING or not 1 <= sum(len(s["problems"]) for s in sections) <= MAX_QUESTIONS:
         raise ValueError("Unsupported worksheet length or spacing")
     if section_layouts is not None and len(section_layouts) != len(sections):
         raise ValueError("Each section needs its own layout settings")
@@ -204,15 +205,16 @@ def _section_controls(prefix, unit="Kinematics", remove_key=None):
         st.session_state[prefix + "target"] = MIXED
     target = second_row[0].selectbox("Worksheet solve for", list(labels), format_func=labels.get,
                           disabled=len(labels) == 1, key=prefix + "target")
-    count = second_row[1].number_input("Number of questions", min_value=1, max_value=20, value=5, key=prefix + "count")
-    space_labels = {"Compact": "Less writing space", "Extra writing space": "More writing space"}
+    count = second_row[1].number_input("Number of questions", min_value=1, max_value=MAX_QUESTIONS, value=5, key=prefix + "count")
+    space_labels = {"None": "None", "Compact": "Small (¼ inch)",
+                    "Standard": "Medium (½ inch)", "Extra writing space": "Large (1 inch)"}
     if st.session_state.get(prefix + "spacing") not in space_labels:
-        st.session_state[prefix + "spacing"] = "Compact"
+        st.session_state[prefix + "spacing"] = "None"
     spacing = second_row[2].selectbox("Writing space", list(space_labels), format_func=space_labels.get,
                                       key=prefix + "spacing",
-                                      help="Less: 0.25 inches; More: 1 inch below each question.")
+                                      help="Optional blank space below each question. Choose None for the shortest worksheet; answer boxes and drawing workspaces are separate options.")
     options = st.columns(3)
-    boxes = options[0].checkbox("Show labeled boxes for final answers", value=True, key=prefix + "answer_boxes",
+    boxes = options[0].checkbox("Show labeled boxes for final answers", value=False, key=prefix + "answer_boxes",
                                 help="Adds a separate labeled box for each answer in a multipart question.")
     options[0].caption("Helps organize questions with more than one answer.")
     diagrams = False
@@ -250,7 +252,7 @@ def render_unit_worksheet(unit):
         st.session_state[prefix + "activity"] = start_activity
     st.subheader("Create a worksheet")
     with st.container():
-        st.caption(f"Build {unit} practice with up to 20 questions in total. Add sections to combine topics from this unit.")
+        st.caption(f"Build {unit} practice with up to {MAX_QUESTIONS} questions in total. Add sections to combine topics from this unit.")
         section_ids = st.session_state.setdefault(prefix + "section_ids", [0])
         outline = st.empty()
         requests = []
@@ -269,18 +271,18 @@ def render_unit_worksheet(unit):
         if remove_id is not None:
             section_ids.remove(remove_id)
             st.rerun()
-        if st.button("Add section", key=prefix + "add", disabled=len(section_ids) >= 20):
+        if st.button("Add section", key=prefix + "add", disabled=len(section_ids) >= MAX_QUESTIONS):
             next_id = st.session_state.get(prefix + "next_section_id", 1)
             section_ids.append(next_id)
             st.session_state[prefix + "next_section_id"] = next_id + 1
             st.rerun()
         requests = tuple(requests)
         count = sum(request[4] for request in requests)
-        st.caption(f"{count} / 20 questions across {len(requests)} section(s)")
-        over_limit = count > 20
+        st.caption(f"{count} / {MAX_QUESTIONS} questions across {len(requests)} section(s)")
+        over_limit = count > MAX_QUESTIONS
         if over_limit:
-            st.warning("Reduce the question counts to 20 or fewer in total.")
-        outline.caption(" · ".join(f"{r[4]} {r[0]} ({r[1]})" for r in requests) + f" — {count}/20 questions")
+            st.warning(f"Reduce the question counts to {MAX_QUESTIONS} or fewer in total.")
+        outline.caption(" · ".join(f"{r[4]} {r[0]} ({r[1]})" for r in requests) + f" — {count}/{MAX_QUESTIONS} questions")
         layouts = tuple(layouts)
         answers = st.checkbox("Include answer key at the end", value=True, key=prefix + "answers")
         settings = (requests, layouts, answers)
