@@ -2,7 +2,7 @@
 import json
 import math
 from pathlib import Path
-from datetime import date
+from datetime import date, datetime
 import base64
 import uuid
 
@@ -63,6 +63,16 @@ def valid_snapshot(snapshot):
             return False
         if "Problem type" in row and not isinstance(row["Problem type"], str):
             return False
+        if "Unit" in row and not isinstance(row["Unit"], str):
+            return False
+        if "Checked at" in row:
+            if not isinstance(row["Checked at"], str):
+                return False
+            try:
+                if datetime.fromisoformat(row["Checked at"]).tzinfo is None:
+                    return False
+            except ValueError:
+                return False
         if not all(key in row for key in ("Question", "Your answer", "Correct answer")):
             return False
         if not all(isinstance(row.get(key), str) for key in ("Date", "Difficulty", "Explanation")):

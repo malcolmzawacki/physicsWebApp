@@ -188,7 +188,7 @@ pilot is hidden from the menu while its classroom use is under review.
 | Impulse and Momentum Change Table (M-C4) | Generated tables with varying missing values, including reversals, zero momentum change, and duration in seconds. |
 | Hit and Stick Momentum Ledger (M-C7) | Generated collisions with signed momentum entries for each cart and the pair, plus their shared final velocity. |
 | Systems and External Impulse (M-S1, hidden) | Five cases covering a single cart, two carts, a ball and Earth, a known external impulse, and an unknown friction impulse. |
-| Impulse from Force-Time Graphs (M-S2) | Four plotted profiles with text descriptions. Students find signed impulse and the direction of momentum change. Examples include equal areas with different peaks, cancellation, and a net negative area. |
+| Impulse from Force-Time Graphs (M-S2) | Generated graphs with text descriptions. Easy uses one rectangle. Medium uses one triangle or two rectangles on opposite sides of the time axis. Hard uses a trapezoid or two regions formed from triangles and trapezoids. Students find signed impulse and the direction of momentum change. |
 
 The table and ledger generate masses from 1 to 10 kg and velocities from −10 to
 +10 m/s. The table accepts decimal durations and uses whole-number average

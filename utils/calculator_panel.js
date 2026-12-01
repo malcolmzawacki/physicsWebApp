@@ -48,7 +48,7 @@
     if (!anchor?.isConnected) return;
     const view = viewport(), rect = anchor.getBoundingClientRect();
     const next = clampPosition(state.x ?? view.width - rect.width - 24,
-                               state.y ?? view.height - rect.height - 20,
+                               state.y ?? 72,
                                rect.width, rect.height, view.width, view.height);
     anchor.style.left = `${next.x + view.x}px`;
     anchor.style.top = `${next.y + view.y}px`;
@@ -61,6 +61,8 @@
     anchor.dataset.calculatorOpen = String(state.open);
     launcher?.setAttribute("aria-expanded", String(state.open));
     position();
+    // Reveal only after both visibility and coordinates have been restored.
+    anchor.dataset.calculatorReady = "true";
     save();
   }
   function move(x, y) {
@@ -72,49 +74,75 @@
   function bind() {
     const next = doc.querySelector(".st-key-physics_calculator_anchor");
     const nextHandle = next?.querySelector(".calculator-drag");
-    if (!nextHandle || (anchor === next && handle === nextHandle)) return;
+    const nextLauncher = next?.querySelector(".calculator-launcher");
+    const nextMinimize = next?.querySelector(".calculator-minimize");
+    const nextReset = next?.querySelector(".calculator-reset");
+    if (!nextHandle || !nextLauncher || !nextMinimize || !nextReset ||
+        (anchor === next && handle === nextHandle && launcher === nextLauncher)) return;
     bindings.abort();
     resizeObserver?.disconnect();
     bindings = new host.AbortController();
     anchor = next; handle = nextHandle;
-    launcher = anchor.querySelector(".calculator-launcher");
+    launcher = nextLauncher;
     const options = {signal: bindings.signal};
     const app = doc.querySelector('[data-testid="stApp"]');
     const colors = host.getComputedStyle(app || doc.body);
     // Streamlit's theme is applied to the page; use those colors on the overlay.
     anchor.style.setProperty("--calculator-background", colors.backgroundColor);
     anchor.style.setProperty("--calculator-text", colors.color);
-    launcher.addEventListener("click", () => {state.open = true; apply(); handle.focus();}, options);
-    anchor.querySelector(".calculator-minimize").addEventListener("click", () => {
+    let suppressLauncherClick = false;
+    launcher.addEventListener("click", event => {
+      // Browsers send a click after pointerup, even after a drag. Keyboard
+      // activation has detail=0 and must always remain available.
+      const suppress = suppressLauncherClick && event.detail !== 0;
+      suppressLauncherClick = false;
+      if (suppress) {event.preventDefault(); return;}
+      state.open = true; apply(); handle.focus();
+    }, options);
+    nextMinimize.addEventListener("click", () => {
       state.open = false; apply(); launcher.focus();
     }, options);
-    anchor.querySelector(".calculator-reset").addEventListener("click", () => {
+    nextReset.addEventListener("click", () => {
       state.x = state.y = null; apply();
     }, options);
-    handle.addEventListener("pointerdown", event => {
-      if (event.button !== 0) return;
-      const rect = anchor.getBoundingClientRect();
-      drag = {id: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top};
-      handle.setPointerCapture(event.pointerId);
-      event.preventDefault();
-      handle.focus({preventScroll: true});
-    }, options);
-    handle.addEventListener("pointermove", event => {
-      if (drag?.id !== event.pointerId) return;
-      move(event.clientX - drag.x, event.clientY - drag.y);
-    }, options);
-    const endDrag = () => {drag = null; save();};
-    handle.addEventListener("pointerup", endDrag, options);
-    handle.addEventListener("pointercancel", endDrag, options);
-    handle.addEventListener("lostpointercapture", endDrag, options);
-    handle.addEventListener("keydown", event => {
-      const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
-      if (!direction) return;
-      event.preventDefault();
-      const rect = anchor.getBoundingClientRect(), step = event.shiftKey ? 40 : 10;
-      move(rect.left + direction[0] * step, rect.top + direction[1] * step);
-      save();
-    }, options);
+    function attachMovement(control, isLauncher = false) {
+      control.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || event.isPrimary === false) return;
+        if (isLauncher) suppressLauncherClick = false;
+        const rect = anchor.getBoundingClientRect();
+        drag = {id: event.pointerId, control, moved: false,
+                startX: event.clientX, startY: event.clientY,
+                x: event.clientX - rect.left, y: event.clientY - rect.top};
+        control.setPointerCapture(event.pointerId);
+        if (!isLauncher) event.preventDefault();
+        control.focus({preventScroll: true});
+      }, options);
+      control.addEventListener("pointermove", event => {
+        if (drag?.id !== event.pointerId || drag.control !== control) return;
+        if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
+        drag.moved = true;
+        move(event.clientX - drag.x, event.clientY - drag.y);
+      }, options);
+      const endDrag = () => {
+        if (!drag || drag.control !== control) return;
+        if (isLauncher && drag.moved) suppressLauncherClick = true;
+        drag = null;
+        save();
+      };
+      control.addEventListener("pointerup", endDrag, options);
+      control.addEventListener("pointercancel", endDrag, options);
+      control.addEventListener("lostpointercapture", endDrag, options);
+      control.addEventListener("keydown", event => {
+        const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+        if (!direction) return;
+        event.preventDefault();
+        const rect = anchor.getBoundingClientRect(), step = event.shiftKey ? 40 : 10;
+        move(rect.left + direction[0] * step, rect.top + direction[1] * step);
+        save();
+      }, options);
+    }
+    attachMovement(handle);
+    attachMovement(launcher, true);
     resizeObserver = new host.ResizeObserver(position);
     resizeObserver.observe(anchor);
     apply();

@@ -41,6 +41,10 @@ function valid(value) {
     value.history.every(row => row && typeof row._record_id === 'string' && row._record_id.length > 0 &&
       typeof row.Activity === 'string' && ['Correct','Incorrect'].includes(row.Result) &&
       (!Object.hasOwn(row, 'Problem type') || typeof row['Problem type'] === 'string') &&
+      (!Object.hasOwn(row, 'Unit') || typeof row.Unit === 'string') &&
+      (!Object.hasOwn(row, 'Checked at') || (typeof row['Checked at'] === 'string' &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/.test(row['Checked at']) &&
+        Number.isFinite(Date.parse(row['Checked at'])))) &&
       typeof row.Date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.Date) &&
       typeof row.Difficulty === 'string' && typeof row.Explanation === 'string' &&
       ['Question', 'Your answer', 'Correct answer'].every(key => Object.hasOwn(row, key)) &&

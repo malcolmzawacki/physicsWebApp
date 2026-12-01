@@ -26,10 +26,14 @@ other standard pages retain their existing controls. Organizer checking remains
 independent of final scoring. The force-setup regression checks cover feedback
 placement, form isolation, reset, scoring and progression across difficulties.
 
-Calculator panel (updated 2026-11-16): a shared Calculator button opens a movable
-scientific panel on every routed view. Drag its title bar, or focus the title bar
-and use arrow keys (Shift for larger moves). Minimize keeps calculations available;
-Reset position returns the panel to the lower right. Its position and open state
+Calculator panel (updated 2026-12-01): a shared Calculator button opens a movable
+scientific panel on every routed view. Drag its title bar or its collapsed button,
+or focus either and use arrow keys (Shift for larger moves). A normal click opens
+the button; dragging keeps it collapsed, with small hand movements treated as a
+click. Expanding retains its chosen position, adjusted to fit the larger panel
+on screen. Minimize keeps calculations available.
+The default and Reset position are at the top right, below the Streamlit header;
+the launcher and panel have stronger outlines. Its position and open state
 are remembered in this browser tab, and viewport changes keep it within reach.
 A small browser controller moves the existing keyed Streamlit container; it uses
 the same-origin HTML component bridge supported by the current Streamlit 1.49
@@ -44,8 +48,15 @@ widgets run in a fragment to avoid rerunning the activity. No dependencies were
 added. `python tools/test_calculator.py` checks expression restrictions, numeric
 results, keypad callbacks and navigation persistence. `node tools/test_calculator_panel.js`
 checks pointer/keyboard movement, viewport bounds, minimize/reset, navigation,
-controller remount cleanup and storage failures. The original pop-over layout was
-checked in a desktop browser; the draggable panel's live browser check is pending.
+controller remount cleanup and storage failures. Newly mounted panels stay hidden
+until the controller restores their open state and position, preventing an open
+flash during navigation. Regression checks cover restoring open/minimized panels
+before revealing them and controls arriving in separate render updates. A local
+desktop browser check covered placement, outlines, calculation, navigation in both
+states, keyboard movement and Reset position. A narrow browser viewport check also
+covered dragging the collapsed button without opening it, clicking to expand at
+the new location, and keyboard movement while minimized. Regression tests cover
+the drag threshold, post-drag click suppression, and expansion near screen edges.
 Deployment load times have not been measured.
 
 Performance follow-up (2026-10-23): routine browser-save acknowledgements now send
@@ -134,10 +145,18 @@ New checks capture the selected problem type; older saved checks without this
 field remain grouped as **Unspecified**. Numerical activities use their existing
 problem-type labels; custom activities capture their named modes or contexts
 where available. Saved browser history accepts the optional field without
-invalidating older records. The summary
-is intended for a single screenshot of a typical class session; it groups checks
-instead of listing every question or diagram. Longer activity lists split into
-columns. Review answers shows one selected check at a time with its saved answers,
+invalidating older records. Summary columns begin with **Date/time**, **Unit**, and
+**Activity**. New answer checks record a server UTC submission timestamp and the
+course section (such as Kinematics or Dynamics). The summary groups by unit,
+activity, and type, showing the latest check time per row in New York time with an
+explicit UTC offset. Older records retain their known date without inventing a
+time; missing units show Unspecified. A full-width table accommodates these added
+columns. **Copy table** copies plain TSV with matching column headers and a final
+Session code column, independent of the site's light/dark theme. A browser that
+blocks clipboard writes gets a legacy copy attempt and then selected text for
+manual copying. No cryptographic signing has been added; restored browser data
+remains unsigned. The summary groups checks instead of listing every question or
+diagram. Review answers shows one selected check at a time with its saved answers,
 explanation, and diagrams. Dates use America/New_York; dated checks from earlier
 days are excluded from today's view; a date selector appears when retained checks
 span dates. The total-star count covers all retained dates. Existing check/retry

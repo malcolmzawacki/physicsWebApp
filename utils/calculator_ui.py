@@ -55,13 +55,18 @@ def render_calculator():
     st.session_state.setdefault(PREFIX + "mode", st.session_state.get(PREFIX + "saved_mode", "Degrees"))
     st.markdown("""<style>
     .st-key-physics_calculator_anchor {
-        position: fixed; bottom: 1.25rem; right: 1.5rem;
+        position: fixed; top: 4.5rem; right: 1.5rem;
         width: 350px; max-width: calc(100vw - 16px); z-index: 999;
+    }
+    /* Navigation streams a fresh container before its controller can restore
+       browser state. Never paint the uninitialized panel (or its old position). */
+    .st-key-physics_calculator_anchor:not([data-calculator-ready="true"]) {
+        visibility: hidden; pointer-events: none;
     }
     .st-key-physics_calculator_body {
         background: var(--calculator-background, var(--background-color, white));
         color: var(--calculator-text, inherit);
-        padding: .75rem; border: 1px solid #8886;
+        padding: .75rem; border: 2px solid color-mix(in srgb, currentColor 65%, transparent);
         border-radius: .75rem; box-shadow: 0 4px 24px #0003;
         max-height: calc(100dvh - 80px); overflow-y: auto; overflow-x: hidden;
     }
@@ -84,9 +89,13 @@ def render_calculator():
     .calculator-drag:active {cursor: grabbing;}
     .calculator-toolbar button:focus-visible, .calculator-launcher:focus-visible {outline: 2px solid #4595ed;}
     .calculator-launcher {
-        width: 100%; border-radius: 2rem; box-shadow: 0 3px 14px #0002;
+        width: 100%; border-radius: 2rem; box-shadow: 0 3px 14px #0003;
+        border: 2px solid color-mix(in srgb, currentColor 65%, transparent);
+        font-weight: 600;
+        cursor: grab; touch-action: none; user-select: none;
         background: var(--calculator-background, var(--background-color, white));
     }
+    .calculator-launcher:active {cursor: grabbing;}
     .st-key-physics_calculator_body,
     .st-key-physics_calculator_body [data-testid="stVerticalBlock"] {gap: .25rem;}
     .st-key-physics_calculator_body button {min-height: 1.9rem; padding: .1rem .35rem;}
@@ -102,11 +111,11 @@ def render_calculator():
         font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
     }
     @media (max-width: 600px) {
-        .st-key-physics_calculator_anchor {bottom: .75rem; right: .75rem;}
+        .st-key-physics_calculator_anchor {right: .75rem;}
     }
     </style>""", unsafe_allow_html=True)
     with st.container(key="physics_calculator_anchor"):
-        st.markdown('<button type="button" class="calculator-launcher" aria-label="Open calculator">▦ Calculator</button>', unsafe_allow_html=True)
+        st.markdown('<button type="button" class="calculator-launcher" aria-label="Open calculator" title="Drag to move; click to open. Arrow keys move; Shift moves faster.">▦ Calculator</button>', unsafe_allow_html=True)
         with st.container(key="physics_calculator_body", border=False):
             st.markdown('''<div class="calculator-toolbar">
                 <button type="button" class="calculator-drag" aria-label="Move calculator"

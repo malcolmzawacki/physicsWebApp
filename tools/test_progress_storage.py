@@ -48,6 +48,17 @@ class StorageTests(unittest.TestCase):
             invalid["history"][1]["Problem type"] = bad
             self.assertFalse(storage.valid_snapshot(invalid))
 
+    def test_unit_and_timestamp_round_trip_without_requiring_legacy_fields(self):
+        saved = snapshot()
+        saved["history"].append({**row("timed"), "Unit": "Kinematics", "Checked at": "2026-10-22T14:35:00+00:00"})
+        self.assertTrue(storage.accept_snapshot(saved))
+        self.assertEqual(storage.history_for_storage(), saved["history"])
+        for field, bad in [("Unit", []), ("Checked at", None), ("Checked at", "not a date"),
+                           ("Checked at", "2026-10-22T14:35:00")]:
+            invalid = deepcopy(saved)
+            invalid["history"][1][field] = bad
+            self.assertFalse(storage.valid_snapshot(invalid))
+
     def test_late_restore_merges_work_without_duplicates(self):
         self.state[storage.HISTORY_KEY] = [row("two")]
         storage.accept_snapshot(snapshot())

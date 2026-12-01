@@ -9,6 +9,7 @@ from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 import streamlit as st
+from utils.progress_clipboard import render_copy_table
 
 AUTO_LOAD_KEY = "practice_auto_load"
 HISTORY_KEY = "practice_answer_history"
@@ -36,11 +37,23 @@ def daily_history(history, day):
 def activity_summary(history):
     """Count checks, not unique questions: several activities allow retries."""
     summary = {}
+    latest = {}
     for row in history:
         problem_type = row.get("Problem type") or "Unspecified"
-        key = (row["Activity"], problem_type)
-        stats = summary.setdefault(key, {"Activity": row["Activity"], "Problem type": problem_type,
+        unit = row.get("Unit") or "Unspecified"
+        key = (unit, row["Activity"], problem_type)
+        stats = summary.setdefault(key, {"Date/time": "", "Unit": unit,
+                                         "Activity": row["Activity"], "Problem type": problem_type,
                                          "Checks": 0, "Correct": 0, "Incorrect": 0, "Stars": 0})
+        checked_at = row.get("Checked at")
+        # Legacy records have a known day but no recoverable submission time.
+        if checked_at:
+            moment = datetime.fromisoformat(checked_at)
+            if key not in latest or moment > latest[key]:
+                latest[key] = moment
+                stats["Date/time"] = moment.astimezone(ZoneInfo("America/New_York")).isoformat(timespec="seconds")
+        elif key not in latest:
+            stats["Date/time"] = max(stats["Date/time"], row.get("Date", ""))
         stats["Checks"] += 1
         stats[row["Result"]] += 1
         stats["Stars"] += row["Result"] == "Correct"
@@ -48,12 +61,16 @@ def activity_summary(history):
 
 
 def record_answer(activity, question, submitted, expected, correct, *,
-                  difficulty="", explanation="", equations=None, diagrams=None, problem_type=""):
+                  difficulty="", explanation="", equations=None, diagrams=None, problem_type="", unit=""):
     """Snapshot one valid answer check, called only in submission handlers."""
     session_code()
+    now = datetime.now(timezone.utc)
+    section = unit or st.session_state.get("router_section", "")
+    section = section.strip("⚡") if section and section != "root" else "Unspecified"
     history = st.session_state.setdefault(HISTORY_KEY, [])
     history.append(deepcopy({
-        "Date": progress_date().isoformat(),
+        "Date": progress_date(now).isoformat(),
+        "Checked at": now.isoformat(timespec="seconds"), "Unit": section,
         "Activity": activity, "Question": question, "Your answer": submitted,
         "Problem type": problem_type or "Unspecified",
         "Correct answer": expected, "Result": "Correct" if correct else "Incorrect",
@@ -100,13 +117,9 @@ def render_session_progress():
     st.write(f"{len(history)} answers checked · {correct} correct · {len(history) - correct} incorrect")
     if view == "Summary":
         rows = activity_summary(history)
-        # A bounded number of rows per column keeps a varied class session compact.
-        columns = st.columns(min(2, (len(rows) + 7) // 8))
-        rows_per_column = (len(rows) + len(columns) - 1) // len(columns)
-        for index, column in enumerate(columns):
-            with column:
-                st.table(rows[index * rows_per_column:(index + 1) * rows_per_column])
-        st.caption("Selected date only · Checks include retries. Days change at midnight, New York time.")
+        render_copy_table(rows, session_code())
+        st.table(rows)
+        st.caption("Selected date only · Date/time is the latest check in each row, in New York time. Older records show their date only. Checks include retries.")
         return
     render_answer_review(history)
 
@@ -121,6 +134,7 @@ def render_answer_review(history):
                          format_func=lambda i: f"{i + 1}. {history[i]['Activity']} / {history[i].get('Problem type') or 'Unspecified'} — {history[i]['Result']}",
                          key="progress_answer_selection")
     row = history[index]
+    st.caption(f"Unit: {row.get('Unit') or 'Unspecified'} · Checked: {row.get('Checked at') or row.get('Date', 'Not recorded')}")
     if row["Difficulty"]:
         st.caption(str(row["Difficulty"]))
     st.write(row["Question"])

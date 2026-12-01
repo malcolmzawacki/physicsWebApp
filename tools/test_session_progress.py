@@ -43,6 +43,8 @@ class SessionProgressTests(unittest.TestCase):
         self.assertEqual(app.session_state["const_motion__question_id"], qid)
         self.assertEqual(len(app.session_state[HISTORY_KEY]), 1)
         self.assertEqual(app.session_state[HISTORY_KEY][0]["Result"], "Correct")
+        self.assertEqual(app.session_state[HISTORY_KEY][0]["Unit"], "Kinematics")
+        self.assertIsNotNone(datetime.fromisoformat(app.session_state[HISTORY_KEY][0]["Checked at"]).tzinfo)
         code = app.session_state[SESSION_CODE_KEY]
         self.assertRegex(code, r"^\d{4}-\d{4}-\d{4}-\d{4}$")
         click(app, "My Current Session Progress")
@@ -202,8 +204,8 @@ class SessionProgressTests(unittest.TestCase):
             {"Activity": "Motion", "Result": "Correct", "Date": "2026-10-20"},
         ]
         self.assertEqual(activity_summary(daily_history(history, day)), [
-            {"Activity": "Motion", "Problem type": "Unspecified", "Checks": 2, "Correct": 1, "Incorrect": 1, "Stars": 1},
-            {"Activity": "Forces", "Problem type": "Unspecified", "Checks": 1, "Correct": 1, "Incorrect": 0, "Stars": 1},
+            {"Date/time": "2026-10-21", "Unit": "Unspecified", "Activity": "Motion", "Problem type": "Unspecified", "Checks": 2, "Correct": 1, "Incorrect": 1, "Stars": 1},
+            {"Date/time": "2026-10-21", "Unit": "Unspecified", "Activity": "Forces", "Problem type": "Unspecified", "Checks": 1, "Correct": 1, "Incorrect": 0, "Stars": 1},
         ])
         # The daily table is filtered, but the running total spans this session.
         from unittest.mock import patch
@@ -236,7 +238,7 @@ class SessionProgressTests(unittest.TestCase):
             app.run()
             self.assertFalse(app.exception)
             self.assertEqual(app.title[0].value, "Progress for October 21, 2026")
-            self.assertEqual(len(app.table), 2)
+            self.assertEqual(len(app.table), 1)
             self.assertEqual(sum(len(table.value) for table in app.table), 12)
             self.assertEqual([e.label for e in app.expander if e.label != "Functions & history"], [])
             app.radio(key="progress_view").set_value("Review answers").run()
@@ -282,6 +284,36 @@ class SessionProgressTests(unittest.TestCase):
         self.assertEqual(table["Checks"].tolist(), [2, 1, 1])
         app.radio(key="progress_view").set_value("Review answers").run()
         self.assertTrue(any("Type 3" in label for label in app.selectbox(key="progress_answer_selection").options))
+
+    def test_latest_timestamp_and_unit_do_not_change_aggregate_counts(self):
+        # The repeated 1 a.m. hour at DST end must compare absolute instants.
+        history = [
+            {"Activity": "Practice", "Problem type": "Type 1", "Unit": "Kinematics", "Result": "Correct",
+             "Date": "2026-11-01", "Checked at": "2026-11-01T06:05:00+00:00"},
+            {"Activity": "Practice", "Problem type": "Type 1", "Unit": "Kinematics", "Result": "Incorrect",
+             "Date": "2026-11-01", "Checked at": "2026-11-01T05:55:00+00:00"},
+            {"Activity": "Practice", "Problem type": "Type 1", "Unit": "Dynamics", "Result": "Correct",
+             "Date": "2026-11-01"},
+        ]
+        rows = activity_summary(history)
+        self.assertEqual(list(rows[0])[:3], ["Date/time", "Unit", "Activity"])
+        self.assertEqual(rows[0]["Date/time"], "2026-11-01T01:05:00-05:00")
+        self.assertEqual(rows[0]["Checks"], 2)
+        self.assertEqual(rows[1]["Unit"], "Dynamics")
+        self.assertEqual(rows[1]["Date/time"], "2026-11-01")
+
+    def test_answer_timestamp_and_school_day_share_the_same_clock(self):
+        from unittest.mock import patch
+        from utils.session_progress import record_answer
+        state = {"router_section": "⚡Electricity⚡"}
+        now = datetime(2026, 12, 2, 1, 15, tzinfo=timezone.utc)
+        with patch("utils.session_progress.st.session_state", state), patch("utils.session_progress.datetime") as clock:
+            clock.now.return_value = now
+            record_answer("Circuit Fundamentals", "Find I", "2 A", "2 A", True)
+        saved = state[HISTORY_KEY][0]
+        self.assertEqual(saved["Unit"], "Electricity")
+        self.assertEqual(saved["Date"], "2026-12-01")
+        self.assertEqual(saved["Checked at"], "2026-12-02T01:15:00+00:00")
 
 
 if __name__ == "__main__":

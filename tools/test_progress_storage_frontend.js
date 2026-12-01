@@ -171,6 +171,18 @@ const row = id=>({_record_id:id, Activity:'Motion', Result:'Correct', Date:'2026
   const invalidTyped = {...typedHydration, history:[{...row('invalid-type'), 'Problem type':42}]};
   values.set(KEY, JSON.stringify(invalidTyped));
   assert.equal((await client().render()).snapshot.history.length, 0, 'reject a malformed optional problem type');
+  values.clear();
+  const timed = client();
+  const initialTimed = (await timed.render()).snapshot;
+  await timed.render(initialTimed, [row('legacy-time'), {...row('timed'), Unit:'Kinematics', 'Checked at':'2026-10-22T14:35:00+00:00'}]);
+  const timedHydration = (await client().render()).snapshot;
+  assert.equal(timedHydration.history[0]['Checked at'], undefined, 'do not invent timestamps for old work');
+  assert.equal(timedHydration.history[1].Unit, 'Kinematics');
+  assert.equal(timedHydration.history[1]['Checked at'], '2026-10-22T14:35:00+00:00');
+  for (const bad of [{Unit:42}, {'Checked at':'not a date'}, {'Checked at':'2026-10-22T14:35:00'}]) {
+    values.set(KEY, JSON.stringify({...timedHydration, history:[{...row('bad-time'), ...bad}]}));
+    assert.equal((await client().render()).snapshot.history.length, 0, 'reject malformed unit or timestamp');
+  }
   console.log(`Incremental saves: ${uploadBytes} bytes versus ${oldUploadBytes} previous full-history bytes for 30 synthetic image answers.`);
   console.log('Browser persistence: refresh, fixed expiry, merging, clear, corrupt data, blocked storage and quota checks passed.');
 })().catch(error=>{console.error(error); process.exitCode=1;});

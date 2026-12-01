@@ -1,12 +1,15 @@
 """Momentum practice pages and their shared question flow."""
 
+from functools import partial
 from io import BytesIO
 from math import isclose
 
 import streamlit as st
 
 from utils.activity_flow import next_question_countdown
-from utils.momentum_bookkeeping import FORCE_AREA_BOARDS, SYSTEM_BOARDS, random_impulse_table, random_sticking_ledger
+from utils.momentum_bookkeeping import (
+    FORCE_AREA_LEVELS, SYSTEM_BOARDS, random_force_area, random_impulse_table, random_sticking_ledger,
+)
 from utils.momentum_practice import random_collision_board, random_momentum_board
 from utils.session_progress import HISTORY_KEY, record_answer
 from utils.ui_components import render_header
@@ -85,12 +88,13 @@ def render_force_area():
         "Impulse from Force-Time Graphs",
         "Use the net force graph to find the signed impulse and the direction of momentum change. "
         "Right is positive.",
-        FORCE_AREA_BOARDS,
+        random_force_area,
         r"J_x=\Delta p_x",
         r"J_x=\int_{t_i}^{t_f}F_{\mathrm{net},x}(t)\,dt",
-        "Use the areas of rectangles and triangles. Count area above zero as positive "
-        "and area below zero as negative.",
+        "Break the graph into rectangles and triangles as needed. Count area above zero "
+        "as positive and area below zero as negative.",
         layout="graph",
+        difficulties=FORCE_AREA_LEVELS,
     )
 
 
@@ -101,10 +105,20 @@ def force_graph(profile):
     figure = Figure(figsize=(5.4, 2.8), layout="constrained")
     axis = figure.subplots()
     times, forces = zip(*profile)
-    axis.axhline(0, color="#475569", linewidth=1)
+    lower, upper = min(0, *forces), max(0, *forces)
+    padding = max(0.8, (upper - lower) * 0.08)
+    axis.set_ylim(lower - padding, upper + padding)
+    axis.axhline(0, color="#172033", linewidth=2, zorder=2)
+    axis.annotate(
+        "Time axis (0 N)", xy=(0.99, 0), xycoords=("axes fraction", "data"),
+        xytext=(0, 4), textcoords="offset points", ha="right", va="bottom",
+        color="#172033", fontsize=9, fontweight="bold",
+        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
+        zorder=4,
+    )
     axis.plot(times, forces, color="#1d4ed8", linewidth=2, marker="o", markersize=4)
     axis.set(xlabel="Time (s)", ylabel="Net force (N)",
-             xticks=range(times[-1] + 1), yticks=sorted({0, *forces}))
+             xticks=sorted(set(times)), yticks=sorted({0, *forces}))
     axis.grid(alpha=0.25)
     output = BytesIO()
     figure.savefig(output, format="png", dpi=120)
@@ -118,8 +132,24 @@ def render_card(card):
         st.markdown(facts)
 
 
-def render_practice(title, instructions, boards, equation, expanded_equation, hint, *, layout=None):
+def render_practice(title, instructions, boards, equation, expanded_equation, hint, *, layout=None, difficulties=()):
     state = State(title.lower().replace(" ", "_"))
+    history = [row for row in st.session_state.get(HISTORY_KEY, []) if row["Activity"] == title]
+    stars = sum(row["Result"] == "Correct" for row in history)
+    render_header(title, stars)
+    if layout == "graph":
+        st.write(instructions)
+        graph, inputs = st.columns([3, 2], vertical_alignment="center")
+        controls = inputs.container(border=True)
+    else:
+        controls = st
+
+    difficulty = "Introductory"
+    if difficulties:
+        saved_level = state.get("difficulty", difficulties[0])
+        difficulty = controls.selectbox("Difficulty", difficulties, index=difficulties.index(saved_level),
+                                        key=state.key("difficulty_input"))
+        boards = partial(boards, difficulty=difficulty)
 
     def advance():
         state.inc("question_id")
@@ -127,6 +157,11 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
             state.set("board", boards(state.get("board")))
         for name in ("draft", "checks", "last_answers", "used_hint"):
             state.pop(name)
+
+    if difficulties and state.has("board") and difficulty != state.get("difficulty"):
+        advance()
+    if difficulties:
+        state.set("difficulty", difficulty)
 
     question_id = state.get("question_id", 0)
     if callable(boards) and not state.has("board"):
@@ -142,10 +177,14 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
     used_hint = state.get("used_hint", False)
     complete = bool(checks and all(checks[-1]))
 
-    history = [row for row in st.session_state.get(HISTORY_KEY, []) if row["Activity"] == title]
-    stars = sum(row["Result"] == "Correct" for row in history)
-    render_header(title, stars)
-    st.write(instructions)
+    if layout == "graph":
+        with graph:
+            st.image(force_graph(board.force_profile), width="stretch")
+            with st.expander("Graph description"):
+                st.write(board.cards[0][1])
+    else:
+        st.write(instructions)
+
     if layout not in ("cart_ranks", "graph"):
         columns = st.columns(len(board.cards)) if len(board.cards) > 1 else [st.container()]
         for column, card in zip(columns, board.cards):
@@ -153,15 +192,18 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
                 render_card(card)
 
     if used_hint:
-        st.info(hint)
-    with st.form(state.key(f"form_{question_id}")):
+        controls.info(hint)
+    with controls.form(state.key(f"form_{question_id}")):
         answers = [None] * len(board.questions)
 
         def render_answer(index):
             question = board.questions[index]
             key = f"answer_{question_id}_{index}"
             state.ensure(key, draft[index])
-            if question.choices:
+            if layout == "graph" and question.choices:
+                answer = st.segmented_control(question.prompt, question.choices,
+                                              key=state.key(key), disabled=complete)
+            elif question.choices:
                 answer = st.selectbox(question.prompt, question.choices, index=None,
                                       key=state.key(key), disabled=complete)
             else:
@@ -193,15 +235,6 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
                     render_answer(index)
             st.divider()
             render_answer(4)
-        elif layout == "graph":
-            graph, inputs = st.columns([3, 2], vertical_alignment="center")
-            with graph:
-                st.image(force_graph(board.force_profile), width="stretch")
-                with st.expander("Graph description"):
-                    st.write(board.cards[0][1])
-            with inputs:
-                for index in range(len(answers)):
-                    render_answer(index)
         else:
             for index in range(len(answers)):
                 render_answer(index)
@@ -229,7 +262,7 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
             facts = "\n\n".join(f"{label}\n{body}" for label, body in board.cards)
             record_answer(
                 title, f"{instructions}\n\n{facts}", dict(zip(expected, answers)), expected,
-                all(results), problem_type=title, difficulty="Introductory",
+                all(results), problem_type=title, difficulty=difficulty,
                 explanation="\n\n".join(q.feedback for q in board.questions), equations=[equation],
             )
             st.rerun()

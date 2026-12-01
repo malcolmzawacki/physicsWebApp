@@ -129,10 +129,22 @@ SYSTEM_BOARDS = (
 )
 
 
-def force_area(profile, description):
+FORCE_AREA_LEVELS = ("Easy", "Medium", "Hard")
+
+
+def force_area(profile):
     impulse = sum(Fraction((f0 + f1) * (t1 - t0), 2)
                   for (t0, f0), (t1, f1) in zip(profile, profile[1:]))
     direction = "Right" if impulse > 0 else "Left" if impulse < 0 else "No change"
+    segments = []
+    for (start, first), (end, last) in zip(profile, profile[1:]):
+        if start == end:
+            segments.append(f"At {start} s, force jumps from {first:+d} N to {last:+d} N.")
+        elif first == last:
+            segments.append(f"From {start} to {end} s, force is constant at {first:+d} N.")
+        else:
+            segments.append(f"From {start} to {end} s, force changes linearly from {first:+d} N to {last:+d} N.")
+    description = " ".join(segments)
     return Board((("Net force versus time", description),), (
         numeric("Signed net impulse (N·s)", impulse,
                 f"Add the signed areas between the graph and the time axis. Their sum is {impulse} N·s."),
@@ -141,9 +153,39 @@ def force_area(profile, description):
     ), profile)
 
 
-FORCE_AREA_BOARDS = (
-    force_area(((0, 4), (2, 4)), "Force stays at +4 N from 0 to 2 s."),
-    force_area(((0, 0), (1, 8), (2, 0)), "Force rises linearly from 0 N at 0 s to +8 N at 1 s, then falls linearly to 0 N at 2 s."),
-    force_area(((0, 4), (1, 4), (1, -2), (3, -2)), "Force is +4 N from 0 to 1 s, then −2 N from 1 to 3 s."),
-    force_area(((0, 0), (1, -6), (2, 0), (3, 2), (4, 2)), "Force changes linearly through (0 s, 0 N), (1 s, −6 N), (2 s, 0 N), and (3 s, +2 N), then holds at +2 N until 4 s."),
-)
+def sloped_pulse(start, sign, plateau, rng):
+    # Even peak forces keep triangle and trapezoid areas in whole N·s.
+    peak = sign * rng.randrange(2, 11, 2)
+    top = start + rng.randint(1, 3)
+    end_of_top = top + plateau
+    end = end_of_top + rng.randint(1, 3)
+    points = [(start, 0), (top, peak)]
+    if plateau:
+        points.append((end_of_top, peak))
+    return (*points, (end, 0))
+
+
+def force_profile(difficulty, rng):
+    sign = rng.choice((-1, 1))
+    if difficulty == "Easy":
+        force = sign * rng.randint(1, 10)
+        return ((0, force), (rng.randint(1, 5), force))
+    if difficulty == "Medium":
+        if rng.choice((False, True)):
+            return sloped_pulse(0, sign, 0, rng)
+        split = rng.randint(1, 4)
+        first, second = sign * rng.randint(1, 10), -sign * rng.randint(1, 10)
+        return ((0, first), (split, first), (split, second), (split + rng.randint(1, 4), second))
+
+    if rng.randrange(4) == 0:
+        return sloped_pulse(0, sign, rng.randint(1, 3), rng)
+    first = sloped_pulse(0, sign, rng.randint(0, 2), rng)
+    second = sloped_pulse(first[-1][0], -sign, rng.randint(0, 2), rng)
+    return (*first, *second[1:])
+
+
+def random_force_area(previous=None, *, difficulty, rng=random):
+    while True:
+        profile = force_profile(difficulty, rng)
+        if previous is None or profile != previous.force_profile:
+            return force_area(profile)
