@@ -91,6 +91,28 @@
       {"id": "kinetic-half-atwood.mass-1-and-mass-2", "label": "Mass 1 and mass 2", "levels": ["Easy", "Medium", "Hard"], "calls": [{"method": "kinetic_half_atwood", "kwargs": {"solve_for": "mass 1 and mass 2"}, "difficulty": false}]}
     ]
   },
+  "CentripetalForceGenerator": {
+    "Vertical Circle on a String": [
+      {"id": "vertical-string.tension", "label": "Tension", "levels": ["Medium"], "calls": [{"method": "vertical_circle", "kwargs": {"problem_type": "Vertical Circle on a String", "solve_for": "force"}, "difficulty": false}]},
+      {"id": "vertical-string.speed", "label": "Local speed", "levels": ["Medium"], "calls": [{"method": "vertical_circle", "kwargs": {"problem_type": "Vertical Circle on a String", "solve_for": "speed"}, "difficulty": false}]},
+      {"id": "vertical-string.minimum-speed", "label": "Minimum speed at the top", "levels": ["Medium"], "calls": [{"method": "vertical_circle", "kwargs": {"problem_type": "Vertical Circle on a String", "solve_for": "minimum_speed"}, "difficulty": false}]}
+    ],
+    "Cart on a Vertical Loop": [
+      {"id": "vertical-loop.normal-force", "label": "Normal force", "levels": ["Medium"], "calls": [{"method": "vertical_circle", "kwargs": {"problem_type": "Cart on a Vertical Loop", "solve_for": "force"}, "difficulty": false}]},
+      {"id": "vertical-loop.speed", "label": "Local speed", "levels": ["Medium"], "calls": [{"method": "vertical_circle", "kwargs": {"problem_type": "Cart on a Vertical Loop", "solve_for": "speed"}, "difficulty": false}]},
+      {"id": "vertical-loop.minimum-speed", "label": "Minimum speed at the top", "levels": ["Medium"], "calls": [{"method": "vertical_circle", "kwargs": {"problem_type": "Cart on a Vertical Loop", "solve_for": "minimum_speed"}, "difficulty": false}]}
+    ],
+    "Conical Pendulum": [
+      {"id": "conical-pendulum.tension", "label": "Tension", "levels": ["Medium"], "calls": [{"method": "conical_pendulum", "kwargs": {"solve_for": "tension"}, "difficulty": false}]},
+      {"id": "conical-pendulum.speed", "label": "Speed", "levels": ["Medium"], "calls": [{"method": "conical_pendulum", "kwargs": {"solve_for": "speed"}, "difficulty": false}]},
+      {"id": "conical-pendulum.angle", "label": "Angle from vertical", "levels": ["Medium"], "calls": [{"method": "conical_pendulum", "kwargs": {"solve_for": "angle"}, "difficulty": false}]}
+    ],
+    "Flat Curve with Friction": [
+      {"id": "flat-curve.friction", "label": "Actual static friction force", "levels": ["Medium"], "calls": [{"method": "flat_curve", "kwargs": {"solve_for": "friction"}, "difficulty": false}]},
+      {"id": "flat-curve.maximum-speed", "label": "Maximum speed before sliding", "levels": ["Medium"], "calls": [{"method": "flat_curve", "kwargs": {"solve_for": "max_speed"}, "difficulty": false}]},
+      {"id": "flat-curve.minimum-coefficient", "label": "Minimum static friction coefficient", "levels": ["Medium"], "calls": [{"method": "flat_curve", "kwargs": {"solve_for": "min_coefficient"}, "difficulty": false}]}
+    ]
+  },
   "InclineGenerator": {
     "Static Incline": [
       {"id": "static-incline.maximum-angle", "label": "Maximum angle", "levels": ["Easy", "Medium", "Hard"], "calls": [{"method": "static_incline", "kwargs": {"solve_for": "angle"}, "difficulty": false}]},

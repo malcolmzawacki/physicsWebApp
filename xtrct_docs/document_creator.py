@@ -485,6 +485,24 @@ def create_doc(title: str, question_generator, number_of_docs: int, tables: bool
             last_question_para.paragraph_format.keep_with_next = bool(graph_data is not None or section_tables or spaces)
             if not include_graphs and raw_graph is not None:
                 container_cell.add_paragraph("Diagram omitted for this export.")
+            if problem.get("worksheet_table"):
+                rows = problem["worksheet_table"]
+                grid = container_cell.add_table(rows=len(rows), cols=len(rows[0]))
+                grid.style = "Table Grid"
+                grid.autofit = False
+                total_width = _cell_content_width_inches(container_cell)
+                widths = (0.65, 0.35) if len(rows[0]) == 2 else (0.30, 0.35, 0.35)
+                for column, share in zip(grid.columns, widths):
+                    column.width = Inches(total_width * share)
+                for i, entries in enumerate(rows):
+                    for cell, column, value in zip(grid.rows[i].cells, grid.columns, entries):
+                        cell.width = column.width
+                        paragraph = cell.paragraphs[0]
+                        paragraph.paragraph_format.space_after = Pt(2)
+                        paragraph.add_run(value).bold = i == 0
+                _prepare_table_block(grid)
+                if problem.get("worksheet_table_followup"):
+                    container_cell.add_paragraph(problem["worksheet_table_followup"])
             if problem.get("print_option_columns"):
                 choices = problem["print_option_columns"]
                 # A blank text line separates the prompt from its choice list.

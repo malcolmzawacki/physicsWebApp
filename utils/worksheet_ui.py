@@ -22,6 +22,10 @@ from xtrct_docs.pdf_converter import PdfConversionError, docx_to_pdf, libreoffic
 from xtrct_docs.pdf_preview import page_summary, render_page
 from xtrct_docs.motion_graph_adapter import WorksheetMotionGraphs
 from xtrct_docs.matching_graph_adapter import WorksheetMatchingGraphs
+from xtrct_docs.momentum_activity_adapter import (
+    WorksheetCollisionComparisons, WorksheetForceTimeGraphs, WorksheetImpulseTable,
+    WorksheetMomentumComparisons, WorksheetStickingLedger,
+)
 
 from xtrct_docs.dynamics_activity_adapter import (
     WorksheetRecognizingForces, WorksheetForceDiagramMatch, WorksheetForceDiagramBuilder,
@@ -50,7 +54,16 @@ CONCEPTUAL_FORCES = {
 }
 FORCES_ACTIVITIES = {**CONCEPTUAL_FORCES, **FORCES_ACTIVITIES}
 ACTIVITIES.update(FORCES_ACTIVITIES)
-UNIT_ACTIVITIES = {"Kinematics": KINEMATICS_ACTIVITIES, "Forces": tuple(FORCES_ACTIVITIES)}
+MOMENTUM_ACTIVITIES = {
+    "Momentum Comparisons": WorksheetMomentumComparisons,
+    "Collision Comparisons": WorksheetCollisionComparisons,
+    "Impulse and Momentum Change Table": WorksheetImpulseTable,
+    "Hit and Stick Momentum Ledger": WorksheetStickingLedger,
+    "Impulse from Force-Time Graphs": WorksheetForceTimeGraphs,
+}
+ACTIVITIES.update(MOMENTUM_ACTIVITIES)
+UNIT_ACTIVITIES = {"Kinematics": KINEMATICS_ACTIVITIES, "Forces": tuple(FORCES_ACTIVITIES),
+                   "Momentum": tuple(MOMENTUM_ACTIVITIES)}
 ACTIVITY_LEVELS = {name: "advanced" for name in ("Relative Motion", "Center of Mass", "Tension", "Atwood Machines", "Inclined Planes")}
 WORKSHEET_DIFFICULTIES = {"Atwood Machines": ("Medium",), "Inclined Planes": ("Medium",)}
 
@@ -107,7 +120,7 @@ def generate_sections(requests):
         generator = generators[activity]
         labels = {o["id"]: o["label"] for o in target_options(generator, kind, difficulty)}
         heading = f"{activity}: {kind} - {difficulty}"
-        if getattr(generator, "FIXED_DIFFICULTY", None) or getattr(generator, "WORKSHEET_NOTE", None):
+        if getattr(generator, "FIXED_DIFFICULTY", None) or getattr(generator, "WORKSHEET_NOTE", None) or difficulty == "Standard":
             heading = f"{activity}: {kind}"
         if target != MIXED:
             heading += f" - {labels[target]}"
@@ -220,7 +233,7 @@ def _section_controls(prefix, unit="Kinematics", remove_key=None):
     diagrams = False
     if activity in ("Tension", "Atwood Machines"):
         diagrams = options[1].checkbox("Include compact diagrams", key=prefix + "diagrams")
-    elif activity in ("Types of Motion Graphs", "Matching Motion Graphs") or activity in CONCEPTUAL_FORCES and activity != "Recognizing Forces":
+    elif activity in ("Types of Motion Graphs", "Matching Motion Graphs", "Impulse from Force-Time Graphs") or activity in CONCEPTUAL_FORCES and activity != "Recognizing Forces":
         options[1].caption("Required diagrams included.")
     organizing = options[2].checkbox("Include organizing help", key=prefix + "organizing_help",
                                       help="Prints blank quantity and planning fields. Activities without a dedicated organizer use a general knowns / find / plan grid.")
@@ -231,9 +244,9 @@ def _section_controls(prefix, unit="Kinematics", remove_key=None):
 
 def worksheet_shortcut(activity):
     if st.button("Create a worksheet", key="worksheet_shortcut_" + activity):
-        unit = "Forces" if activity in FORCES_ACTIVITIES else "Kinematics"
+        unit = next(unit for unit, activities in UNIT_ACTIVITIES.items() if activity in activities)
         st.session_state[unit.lower() + "_worksheet_start_activity"] = activity
-        st.session_state.router_section = "Dynamics" if unit == "Forces" else "Kinematics"
+        st.session_state.router_section = "Dynamics" if unit == "Forces" else unit
         st.session_state.router_group = None
         st.session_state.router_activity = "Create a worksheet"
         st.rerun()
@@ -394,6 +407,10 @@ def render_kinematics_worksheet():
 
 def render_forces_worksheet():
     render_unit_worksheet("Forces")
+
+
+def render_momentum_worksheet():
+    render_unit_worksheet("Momentum")
 
 
 # Compatibility for callers of the original pilot entry point.

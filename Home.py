@@ -97,9 +97,11 @@ ACTIVITIES = {
         "Tension": {"handler": "file:app_pages/1_2.1_Forces.py::tension", "min_level": "advanced"},
         "Atwood Machines": {"handler": "file:app_pages/1_2.1_Forces.py::atwood", "min_level": "advanced"},
         "Inclined Planes": {"handler": "file:app_pages/1_2.1_Forces.py::inclines", "min_level": "advanced"},
+        "Centripetal Force": {"handler": "file:app_pages/1_2.1_Forces.py::centripetal_force", "min_level": "advanced"},
     },
 
     "Momentum": {
+        "Create a worksheet": {"handler": "utils.worksheet_ui:render_momentum_worksheet", "min_level": "high"},
         "Momentum Comparisons": {"handler": "utils.momentum_practice_ui:render_momentum_comparisons", "min_level": "high", "owns_title": True},
         "Collision Comparisons": {"handler": "utils.momentum_practice_ui:render_collision_comparisons", "min_level": "high", "owns_title": True},
         "Impulse and Momentum Change Table": {"handler": "utils.momentum_practice_ui:render_impulse_table", "min_level": "high", "owns_title": True},

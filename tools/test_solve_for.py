@@ -177,9 +177,62 @@ Interface('target_test','Energy',EnergyBasicsGenerator(),None,['Easy','Medium','
         for items in routes.values():
             walk(items)
         report = (ROOT/'docs/solve_for_evaluation.md').read_text(encoding='utf-8')
-        self.assertEqual(len(names), 47)  # 45 practice routes plus Kinematics and Dynamics worksheet builders
+        self.assertEqual(len(names), 53)  # 51 practice routes plus Kinematics and Dynamics worksheet builders
         for name in names:
             self.assertIn('| '+name+' |', report)
+
+    def test_centripetal_force_route_and_practice_flow(self):
+        app = AppTest.from_file(str(ROOT / 'Home.py'), default_timeout=25).run()
+        next(button for button in app.sidebar.button if button.label == 'Dynamics').click().run()
+        self.assertFalse(any(button.label == 'Centripetal Force' for button in app.sidebar.button))
+        app.selectbox(key='nav_level').select('advanced').run()
+        next(button for button in app.sidebar.button if button.label == 'Centripetal Force').click().run()
+        self.assertFalse(app.exception)
+        self.assertCountEqual([widget.label for widget in app.selectbox], ['Course level', 'Problem Type', 'Solve for'])
+
+        prefix = 'centripetal_force_'
+        solver = f'{prefix}solve_for_select'
+        question_id = f'{prefix}question_id'
+        self.assertEqual(app.selectbox(key=solver).value, 'mixed')
+        self.assertTrue(any(widget.label == 'Geometry sketch' for widget in app.expander))
+        self.assertEqual(len(app.get('imgs')), 1)
+
+        app.selectbox(key=solver).select('vertical-string.minimum-speed').run()
+        original = app.session_state[question_id]
+        app.text_input(key=f'{prefix}input_0_{original}').set_value('0')
+        next(button for button in app.button if button.label == 'Submit').click().run()
+        self.assertTrue(app.session_state[f'{prefix}submitted'])
+        self.assertFalse(app.session_state[f'{prefix}last_result'])
+        self.assertEqual(app.session_state[f'{prefix}stars'], 0)
+        next(button for button in app.button if button.label == 'New Question').click().run()
+        self.assertGreater(app.session_state[question_id], original)
+        self.assertFalse(app.session_state[f'{prefix}submitted'])
+        self.assertEqual(app.selectbox(key=solver).value, 'vertical-string.minimum-speed')
+
+        original = app.session_state[question_id]
+        answer, = app.session_state[f'{prefix}correct_answers']
+        app.text_input(key=f'{prefix}input_0_{original}').set_value(str(answer))
+        next(button for button in app.button if button.label == 'Submit').click().run()
+        self.assertGreater(app.session_state[f'{prefix}stars'], 0)
+        self.assertGreater(app.session_state[question_id], original)
+        self.assertEqual(app.session_state[f'{prefix}difficulty'], 'Medium')
+        self.assertEqual(app.selectbox(key=solver).value, 'vertical-string.minimum-speed')
+
+        type_selector = f'{prefix}problem_type_select_unified'
+        for kind in ('Cart on a Vertical Loop', 'Conical Pendulum', 'Flat Curve with Friction'):
+            app.selectbox(key=type_selector).select(kind).run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.selectbox(key=solver).value, 'mixed')
+            self.assertEqual(len(app.get('imgs')), 1)
+            self.assertFalse(app.session_state[f'{prefix}submitted'])
+
+        app.selectbox(key=type_selector).select('Conical Pendulum').run()
+        self.assertEqual(app.selectbox(key=solver).options,
+                         ['Mixed practice', 'Tension', 'Speed', 'Angle from vertical'])
+        app.selectbox(key=solver).select('conical-pendulum.angle').run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state[f'{prefix}units'], ['°'])
+        self.assertEqual(len(app.get('imgs')), 1)
 
     def test_custom_page_selector_changes_refresh_questions(self):
         app = AppTest.from_file(str(ROOT/'Home.py'), default_timeout=25)

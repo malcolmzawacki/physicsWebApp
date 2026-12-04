@@ -4,8 +4,8 @@ All 39 routed activities in `Home.py` were evaluated, including custom layouts,
 chemistry, labs, and the three charging-by-friction modes. This change exposes
 existing, identifiable targets; it does not redesign difficulty or invent inverses.
 
-That count describes the original evaluation. The current router has 47 routes
-(45 practice activities and two worksheet builders). Wave Properties was expanded
+That count describes the original evaluation. The current router has 53 routes
+(51 practice activities and two worksheet builders). Wave Properties was expanded
 to eight reviewed forms on 2026-10-12; see its linked family review.
 
 **Implemented** means browser controls and `DocumentGenerator.question()` use the
@@ -49,6 +49,12 @@ of public numeric link indices. See [the readable target list](solve_for_targets
 | Tension | Fixed task | Solve both wire tensions from geometry/load. Inverting mass or angle would require new feasibility rules and diagrams. | [tension](../app_pages/1_2.1_Forces.py) |
 | Atwood Machines | Implemented | Existing static/frictionless single targets and all ten kinetic target pairs. Calls preserve existing prompt/given variants and diagram context. | [atwood](../app_pages/1_2.1_Forces.py) |
 | Inclined Planes | Implemented | Maximum static angle/minimum static coefficient, frictionless angle/acceleration, kinetic acceleration/coefficient. No extra inverse angle branch introduced. | [inclines](../app_pages/1_2.1_Forces.py) |
+| Centripetal Force | Implemented | Three explicit targets and Mixed practice for each of four circular-motion types. One browser-practice bank. | [centripetal_force](../app_pages/1_2.1_Forces.py) |
+| Momentum Comparisons | Fixed ranking task | Rank carts by momentum magnitude and compare directions. | [render_momentum_comparisons](../utils/momentum_practice_ui.py) |
+| Collision Comparisons | Fixed comparison task | Compare momentum change, impulse, and average force across two collisions. | [render_collision_comparisons](../utils/momentum_practice_ui.py) |
+| Impulse and Momentum Change Table | Fixed task | Complete missing table entries across rows. | [render_impulse_table](../utils/momentum_practice_ui.py) |
+| Hit and Stick Momentum Ledger | Fixed task | Complete the ledger for two carts that stick together. | [render_sticking_ledger](../utils/momentum_practice_ui.py) |
+| Impulse from Force-Time Graphs | Fixed task | Find signed impulse and direction from a force-time graph. | [render_force_area](../utils/momentum_practice_ui.py) |
 | Momentum | Implemented | Momentum, mass, velocity; existing leaf method exposed through shared request. | [momentum](../app_pages/1_4.1_Momentum_and_Impulse.py) |
 | Impulse | Implemented partly | Every existing numeric Impulse and Change in Momentum target at its supported level. Multiple-choice activity retains its fixed answer task. | [impulse](../app_pages/1_4.1_Momentum_and_Impulse.py) |
 | Collisions | Fixed task | Current elastic problem asks for the second final velocity; inelastic asks for combined final velocity. Other inverses require explicit givens/solvability choices. | [collisions](../app_pages/1_4.1_Momentum_and_Impulse.py) |

@@ -9,6 +9,13 @@ useful evidence but are not current completion claims.
 
 ## Site scope and tracking
 
+Advanced → Dynamics → Centripetal Force offers randomized browser practice for
+vertical circles on a string, carts inside vertical loops, conical pendulums,
+and flat curves with static friction. Each type has three Solve for targets and
+Mixed practice. The activity uses Medium internally for scoring and progress,
+with no difficulty control. Prompts use g = 10 m/s² and show an expanded geometry
+sketch beside the numerical answer form.
+
 Newton's Second Law navigation (2026-11-12): New Question is back in the main
 activity below the answer area so students can skip a question or continue after
 an incorrect answer without changing difficulty. It retains difficulty and solve-for

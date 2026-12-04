@@ -13,7 +13,9 @@ EQUATION_EXPANDER_WIDTH = 5
 EQUATION_TOGGLE_WIDTH = 1.5
 
 
-def question_columns():
+def question_columns(*, show_difficulty=True):
     import streamlit as st
-    return st.columns([PROBLEM_TYPE_WIDTH, DIFFICULTY_WIDTH, SOLVE_FOR_WIDTH],
-                      gap=CONTROL_GAP, vertical_alignment="bottom")
+    widths = [PROBLEM_TYPE_WIDTH, SOLVE_FOR_WIDTH]
+    if show_difficulty:
+        widths.insert(1, DIFFICULTY_WIDTH)
+    return st.columns(widths, gap=CONTROL_GAP, vertical_alignment="bottom")

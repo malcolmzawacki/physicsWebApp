@@ -11,6 +11,7 @@ from utils.momentum_bookkeeping import (
     FORCE_AREA_LEVELS, SYSTEM_BOARDS, random_force_area, random_impulse_table, random_sticking_ledger,
 )
 from utils.momentum_practice import random_collision_board, random_momentum_board
+from utils.momentum_graph import force_graph_figure
 from utils.session_progress import HISTORY_KEY, record_answer
 from utils.ui_components import render_header
 from utils.ui_state import State
@@ -100,26 +101,7 @@ def render_force_area():
 
 @st.cache_data(show_spinner=False)
 def force_graph(profile):
-    from matplotlib.figure import Figure
-
-    figure = Figure(figsize=(5.4, 2.8), layout="constrained")
-    axis = figure.subplots()
-    times, forces = zip(*profile)
-    lower, upper = min(0, *forces), max(0, *forces)
-    padding = max(0.8, (upper - lower) * 0.08)
-    axis.set_ylim(lower - padding, upper + padding)
-    axis.axhline(0, color="#172033", linewidth=2, zorder=2)
-    axis.annotate(
-        "Time axis (0 N)", xy=(0.99, 0), xycoords=("axes fraction", "data"),
-        xytext=(0, 4), textcoords="offset points", ha="right", va="bottom",
-        color="#172033", fontsize=9, fontweight="bold",
-        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
-        zorder=4,
-    )
-    axis.plot(times, forces, color="#1d4ed8", linewidth=2, marker="o", markersize=4)
-    axis.set(xlabel="Time (s)", ylabel="Net force (N)",
-             xticks=sorted(set(times)), yticks=sorted({0, *forces}))
-    axis.grid(alpha=0.25)
+    figure = force_graph_figure(profile)
     output = BytesIO()
     figure.savefig(output, format="png", dpi=120)
     return output.getvalue()
@@ -137,6 +119,9 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
     history = [row for row in st.session_state.get(HISTORY_KEY, []) if row["Activity"] == title]
     stars = sum(row["Result"] == "Correct" for row in history)
     render_header(title, stars)
+    from utils.worksheet_ui import MOMENTUM_ACTIVITIES, worksheet_shortcut
+    if title in MOMENTUM_ACTIVITIES:
+        worksheet_shortcut(title)
     if layout == "graph":
         st.write(instructions)
         graph, inputs = st.columns([3, 2], vertical_alignment="center")

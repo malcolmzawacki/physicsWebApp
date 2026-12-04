@@ -12,6 +12,28 @@ Reference for the checked-in catalog. Target IDs are scoped to generator and pro
 | Speed | `inst-speed-question.speed` | Easy, Medium, Hard |
 | Time | `inst-speed-question.time` | Easy, Medium, Hard |
 
+## CentripetalForceGenerator
+
+All targets use the single browser-practice bank (Medium internally). Mixed
+practice samples among the three targets for the selected type.
+
+| Problem type | Target | ID |
+|---|---|---|
+| Vertical Circle on a String | Tension | `vertical-string.tension` |
+| Vertical Circle on a String | Local speed | `vertical-string.speed` |
+| Vertical Circle on a String | Minimum speed at the top | `vertical-string.minimum-speed` |
+| Cart on a Vertical Loop | Normal force | `vertical-loop.normal-force` |
+| Cart on a Vertical Loop | Local speed | `vertical-loop.speed` |
+| Cart on a Vertical Loop | Minimum speed at the top | `vertical-loop.minimum-speed` |
+| Conical Pendulum | Tension | `conical-pendulum.tension` |
+| Conical Pendulum | Speed | `conical-pendulum.speed` |
+| Conical Pendulum | Angle from vertical | `conical-pendulum.angle` |
+| Flat Curve with Friction | Actual static friction force | `flat-curve.friction` |
+| Flat Curve with Friction | Maximum speed before sliding | `flat-curve.maximum-speed` |
+| Flat Curve with Friction | Minimum static friction coefficient | `flat-curve.minimum-coefficient` |
+
+Local vertical force and speed questions sample the top, bottom, and side.
+
 ## MomentumGenerator
 
 ### Momentum

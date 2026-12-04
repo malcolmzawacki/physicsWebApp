@@ -1,5 +1,15 @@
 # Student worksheet pilot
 
+## Momentum worksheets
+
+Open **Momentum > Create a worksheet** or use the shortcut on one of the five
+supported practice pages. Combine sections for Momentum Comparisons, Collision
+Comparisons, Impulse and Momentum Change Table, Hit and Stick Momentum Ledger,
+and Impulse from Force-Time Graphs. The table and ledger print with writable
+cells, and force-time questions always include the graph. Graph sections offer
+the same three difficulty levels as online practice. The builder uses the
+practice generators and supports an optional answer key.
+
 
 
 Open Kinematics > Create a worksheet. Each section offers Constant Motion, Accelerated Motion, Distance & Displacement, or Projectiles. Relative Motion is also available at the Advanced course level. Add or remove

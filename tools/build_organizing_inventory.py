@@ -20,12 +20,18 @@ GENERATORS = {
     "Rotational Kinematics": "RotationalMotionGenerator", "Torque": "TorqueGenerator",
     "Newton's Second Law": "ForceGenerator", "Center of Mass": "CenterOfMassGenerator",
     "Tension": "TensionGenerator", "Atwood Machines": "AtwoodGenerator", "Inclined Planes": "InclineGenerator",
+    "Centripetal Force": "CentripetalForceGenerator",
     "Momentum": "MomentumGenerator", "Impulse": "ImpulseGenerator", "Collisions": "CollisionGenerator",
     "Types of Energy": "EnergyBasicsGenerator", "Conservation of Energy": "EnergyConservationGenerator",
     "Thermal Energy": "ThermalLossGenerator", "Friction and Distance": "ThermalWithFrictionGenerator",
     "Wave Properties": "WaveGenerator", "Harmonics": "WaveGenerator", "deciBel Scale": "WaveGenerator",
 }
 CUSTOM = {
+    "Momentum Comparisons": ["Momentum magnitude ranking"],
+    "Collision Comparisons": ["Collision comparison"],
+    "Impulse and Momentum Change Table": ["Missing table values"],
+    "Hit and Stick Momentum Ledger": ["Missing ledger values"],
+    "Impulse from Force-Time Graphs": ["Signed impulse and direction (Easy / Medium / Hard)"],
     "Net Force and Acceleration Ranking": ["Net force", "Acceleration"],
     "Change of State": ["All situations", "Start moving", "Change speed", "Change acceleration"],
     "Force and Motion Matching": ["All situations", "Balanced forces", "Horizontal net force", "Vertical net force"],

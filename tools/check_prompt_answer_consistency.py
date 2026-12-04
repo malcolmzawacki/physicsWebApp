@@ -4,6 +4,7 @@ import ast
 import importlib.util
 import math
 import random
+import re
 import sys
 import types
 from pathlib import Path
@@ -526,9 +527,91 @@ def check_relative_motion() -> FailureList:
     return failures
 
 
+def check_centripetal_force() -> FailureList:
+    from utils.generators.forces.centripetal_force_generator import CentripetalForceGenerator
+    from utils.solve_for import generate_selected, target_options
+
+    generator = CentripetalForceGenerator()
+    level = generator.FIXED_DIFFICULTY
+    failures = []
+    for kind in generator.get_problem_types():
+        options = target_options(generator, kind, level)
+        sampled = set()
+        for seed in range(30):
+            random.seed(seed)
+            sampled.add(generate_selected(generator, kind, level)["extras"]["actual_target_id"])
+        assert sampled == {option["id"] for option in options}
+        for option in options:
+            target_id = option["id"]
+            family, target = target_id.split(".")
+            positions = set()
+            for seed in range(30):
+                context = f"{kind}/{target_id}/seed {seed}"
+                try:
+                    random.seed(seed)
+                    problem = generate_selected(generator, kind, level, target_id)
+                    prompt = problem["question"]
+
+                    def given(pattern):
+                        return float(re.search(pattern, prompt)[1])
+
+                    gravity = given(r"g = (\d+)")
+                    assert gravity == 10
+                    if family.startswith("vertical-"):
+                        position = re.search(r"at the (top|bottom|side)", prompt)[1]
+                        positions.add(position)
+                        assert problem["diagram_data"]["position"] == position
+                        radius = given(r"radius (\d+) m")
+                        if target == "minimum-speed":
+                            expected = math.sqrt(gravity * radius)
+                        else:
+                            mass = given(r"mass (\d+) kg")
+                            weight = {"top": mass * gravity, "bottom": -mass * gravity, "side": 0}[position]
+                            if target == "speed":
+                                force = given(r"is (\d+) N")
+                                expected = math.sqrt(radius * (force + weight) / mass)
+                            else:
+                                speed = given(r"is (\d+) m/s")
+                                expected = mass * speed**2 / radius - weight
+                    elif family == "conical-pendulum":
+                        if target == "angle":
+                            assert "°" not in prompt and problem["diagram_data"]["angle"] is None
+                            assert problem["units"] == ["°"]
+                            radius = given(r"radius ([\d.]+) m")
+                            speed = given(r"speed is ([\d.]+) m/s")
+                            expected = math.degrees(math.atan2(speed**2 / radius, gravity))
+                        else:
+                            angle = given(r"(\d+)° with the vertical")
+                            assert problem["diagram_data"]["angle"] == angle
+                            theta = math.radians(angle)
+                            if target == "tension":
+                                expected = given(r"mass ([\d.]+) kg") * gravity / math.cos(theta)
+                            else:
+                                length = given(r"string is ([\d.]+) m")
+                                expected = math.sin(theta) * math.sqrt(gravity * length / math.cos(theta))
+                    else:
+                        radius = given(r"radius (\d+) m")
+                        if target == "maximum-speed":
+                            expected = math.sqrt(given(r"coefficient of static friction is ([\d.]+)\.") * gravity * radius)
+                        else:
+                            acceleration = given(r"speed is (\d+) m/s")**2 / radius
+                            expected = (acceleration * given(r"mass (\d+) kg") if target == "friction"
+                                        else acceleration / gravity)
+                    answer, = problem["answers"]
+                    assert answer > 0 and math.isclose(answer, expected, abs_tol=5.01e-7), (answer, expected)
+                except Exception as exc:
+                    _record_failure(failures, context, str(exc) or "invalid circular-motion case")
+            if family.startswith("vertical-"):
+                expected_positions = {"top"} if target == "minimum-speed" else {"top", "bottom", "side"}
+                if positions != expected_positions:
+                    _record_failure(failures, target_id, f"expected {expected_positions}, saw {positions}")
+    return failures
+
+
 def main() -> int:
     checks = [
         ("relative motion", check_relative_motion),
+        ("centripetal force", check_centripetal_force),
         ("explicit solve_for paths", check_explicit_solve_for_paths),
         ("seeded generator regressions", check_seeded_generator_regressions),
         ("edge-case seed sweeps", check_edge_case_seed_sweeps),

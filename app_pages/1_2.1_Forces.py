@@ -47,6 +47,15 @@ def inclines():
     ui = interface(prefix, title, generator, metadata, difficulties)
     ui.unified_smart_layout()
 
+def centripetal_force():
+    from utils.generators.forces.centripetal_force_generator import CentripetalForceGenerator
+
+    generator = CentripetalForceGenerator()
+    ui = interface("centripetal_force", "Centripetal Force", generator,
+                   generator.stored_metadata(), [generator.FIXED_DIFFICULTY])
+    ui.unified_smart_layout(side_by_side=True, diagram_title="Geometry sketch", expanded=True)
+
+
 def center_of_mass():
     worksheet_shortcut('Center of Mass')
     from utils.generators.forces.center_of_mass_generator import CenterOfMassGenerator

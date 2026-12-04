@@ -1,7 +1,7 @@
 # Organizing-help activity and problem-type inventory
 
 Generated from the current route catalog and generator/worksheet metadata, with
-explicit adapters for custom pages. **47 routes; 166 problem-type/mode rows.**
+explicit adapters for custom pages. **53 routes; 175 problem-type/mode rows.**
 
 A blank **Review** or **Findings / next work** cell means **not yet evaluated for
 organizing help**. Discovery is not review, migration, or proof of readiness.
@@ -313,6 +313,57 @@ Route: `file:app_pages/1_2.1_Forces.py::inclines` ([page](../app_pages/1_2.1_For
 | Static Incline | [generator metadata](../utils/generators/forces/incline_generator.py) |  |  |
 | Frictionless Incline | [generator metadata](../utils/generators/forces/incline_generator.py) |  |  |
 | Kinetic Friction Incline | [generator metadata](../utils/generators/forces/incline_generator.py) |  |  |
+
+## Dynamics / Centripetal Force
+
+Route: `file:app_pages/1_2.1_Forces.py::centripetal_force` ([page](../app_pages/1_2.1_Forces.py)); minimum level: advanced.
+
+| Problem type / mode | Discovery source | Review | Findings / next work |
+|---|---|---|---|
+| Vertical Circle on a String | [generator metadata](../utils/generators/forces/centripetal_force_generator.py) |  |  |
+| Cart on a Vertical Loop | [generator metadata](../utils/generators/forces/centripetal_force_generator.py) |  |  |
+| Conical Pendulum | [generator metadata](../utils/generators/forces/centripetal_force_generator.py) |  |  |
+| Flat Curve with Friction | [generator metadata](../utils/generators/forces/centripetal_force_generator.py) |  |  |
+
+## Momentum / Momentum Comparisons
+
+Route: `utils.momentum_practice_ui:render_momentum_comparisons` ([page](../utils/momentum_practice_ui.py)); minimum level: high.
+
+| Problem type / mode | Discovery source | Review | Findings / next work |
+|---|---|---|---|
+| Momentum magnitude ranking | [custom mode/task](../utils/momentum_practice_ui.py) |  |  |
+
+## Momentum / Collision Comparisons
+
+Route: `utils.momentum_practice_ui:render_collision_comparisons` ([page](../utils/momentum_practice_ui.py)); minimum level: high.
+
+| Problem type / mode | Discovery source | Review | Findings / next work |
+|---|---|---|---|
+| Collision comparison | [custom mode/task](../utils/momentum_practice_ui.py) |  |  |
+
+## Momentum / Impulse and Momentum Change Table
+
+Route: `utils.momentum_practice_ui:render_impulse_table` ([page](../utils/momentum_practice_ui.py)); minimum level: high.
+
+| Problem type / mode | Discovery source | Review | Findings / next work |
+|---|---|---|---|
+| Missing table values | [custom mode/task](../utils/momentum_practice_ui.py) |  |  |
+
+## Momentum / Hit and Stick Momentum Ledger
+
+Route: `utils.momentum_practice_ui:render_sticking_ledger` ([page](../utils/momentum_practice_ui.py)); minimum level: high.
+
+| Problem type / mode | Discovery source | Review | Findings / next work |
+|---|---|---|---|
+| Missing ledger values | [custom mode/task](../utils/momentum_practice_ui.py) |  |  |
+
+## Momentum / Impulse from Force-Time Graphs
+
+Route: `utils.momentum_practice_ui:render_force_area` ([page](../utils/momentum_practice_ui.py)); minimum level: high.
+
+| Problem type / mode | Discovery source | Review | Findings / next work |
+|---|---|---|---|
+| Signed impulse and direction (Easy / Medium / Hard) | [custom mode/task](../utils/momentum_practice_ui.py) |  |  |
 
 ## Momentum / Momentum
 

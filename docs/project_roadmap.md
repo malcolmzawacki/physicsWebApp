@@ -262,6 +262,8 @@ its prerequisite content and metadata are ready.
 
 | Candidate | Instructional purpose / implementation boundary |
 |---|---|
+| Minimum release height for a cart on a vertical loop | Consider an Energy activity that combines conservation of mechanical energy with the contact condition at the top of the loop. |
+| Optional Centripetal Force scaffolding | Explore what optional organizing or setup help would support circular-motion practice. The design is open. |
 | Focused skill practice | Isolate reading, quantities/units, relationship choice, sign, graph interpretation, or estimation; reconnect the skill to a complete problem. |
 | Supported-to-independent practice pilot | In one reviewed family, offer a guided attempt followed by a related problem with less help available by choice. Review whether students can proceed and explain their next step; completion alone is not mastery evidence. Can begin session-locally without learner accounts. |
 | Deliberately related problems | Vary one condition, the requested quantity, the context, or the representation intentionally; distinguish numerical repetition from transfer to a new situation. |

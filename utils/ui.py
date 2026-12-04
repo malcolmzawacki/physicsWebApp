@@ -237,21 +237,20 @@ class Interface:
 
     def unified_question_options(self, equations: bool = True, ifDifficulty: bool = True) -> None:
         """Render selectors for problem type and difficulty, auto-refreshing when the choice changes."""
-        col1, col2, col3 = question_columns()
-        with col1:
+        fixed_difficulty = getattr(self.generator, "FIXED_DIFFICULTY", None)
+        show_difficulty = ifDifficulty and not fixed_difficulty
+        columns = question_columns(show_difficulty=show_difficulty)
+        with columns[0]:
             selected_problem_type = st.selectbox(
                 "Problem Type", options=list(self.problem_types), key=f"{self.prefix}_problem_type_select_unified"
             )
-        with col2:
-            if getattr(self.generator, "FIXED_DIFFICULTY", None):
-                difficulty = self.generator.FIXED_DIFFICULTY
-            elif ifDifficulty:
+        difficulty = fixed_difficulty or "Easy"
+        if show_difficulty:
+            with columns[1]:
                 difficulty = st.selectbox(
                     "Difficulty", self.difficulties, key=f"{self.prefix}_difficulty_select_unified"
                 )
-            else:
-                difficulty = "Easy"
-        with col3:
+        with columns[-1]:
             target = select_target(self.generator, selected_problem_type, difficulty, self.state)
         self.state.set("solve_for", target)
         if (
