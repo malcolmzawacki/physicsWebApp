@@ -1,7 +1,7 @@
 # Organizing-help activity and problem-type inventory
 
 Generated from the current route catalog and generator/worksheet metadata, with
-explicit adapters for custom pages. **53 routes; 175 problem-type/mode rows.**
+explicit adapters for custom pages. **54 routes; 235 problem-type/mode rows.**
 
 A blank **Review** or **Findings / next work** cell means **not yet evaluated for
 organizing help**. Discovery is not review, migration, or proof of readiness.
@@ -9,7 +9,7 @@ Previously passing solve-for and payload tests do not fill these review cells.
 Recorded assessments are limited to the migrated families listed below.
 
 Scope: every routed activity, including Advanced routes, custom pages, explorers,
-labs, and both worksheet builders. Rows represent selectable problem types or
+labs, and worksheet builders. Rows represent selectable problem types or
 named modes; custom activities without such a selector use a descriptive task row.
 Difficulty/solve-for combinations, randomized scenario branches, and individual
 worksheet recipes are future review dimensions, not all separately enumerated here.
@@ -191,6 +191,61 @@ Route: `utils.worksheet_ui:render_forces_worksheet` ([page](../utils/worksheet_u
 
 | Problem type / mode | Discovery source | Review | Findings / next work |
 |---|---|---|---|
+| Recognizing Forces / All contexts | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Recognizing Forces / Surfaces | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Recognizing Forces / Ropes | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Recognizing Forces / Springs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Recognizing Forces / Flight | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Match the Free-Body Diagram / All contexts | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Match the Free-Body Diagram / Surfaces | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Match the Free-Body Diagram / Ropes | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Match the Free-Body Diagram / Springs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Match the Free-Body Diagram / Flight | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Free-Body Diagram Builder / All contexts | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Free-Body Diagram Builder / Surfaces | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Free-Body Diagram Builder / Ropes | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Free-Body Diagram Builder / Springs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Free-Body Diagram Builder / Flight | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / All situations / Written descriptions | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / All situations / Dot diagrams | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / All situations / Position–time graphs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / All situations / Velocity–time graphs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / All situations / Mixed graph types | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Balanced forces / Written descriptions | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Balanced forces / Dot diagrams | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Balanced forces / Position–time graphs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Balanced forces / Velocity–time graphs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Balanced forces / Mixed graph types | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Horizontal net force / Written descriptions | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Horizontal net force / Dot diagrams | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Horizontal net force / Position–time graphs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Horizontal net force / Velocity–time graphs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Horizontal net force / Mixed graph types | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Vertical net force / Written descriptions | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Vertical net force / Dot diagrams | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Vertical net force / Position–time graphs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Vertical net force / Velocity–time graphs | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Force and Motion Matching / Vertical net force / Mixed graph types | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Change of State / All situations | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Change of State / Start moving | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Change of State / Change speed | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Change of State / Change acceleration | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Net force / Magnitude (size only) / Equal masses / With ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Net force / Magnitude (size only) / Equal masses / Without ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Net force / Magnitude (size only) / Different masses / With ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Net force / Magnitude (size only) / Different masses / Without ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Net force / Signed horizontal value / Equal masses / With ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Net force / Signed horizontal value / Equal masses / Without ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Net force / Signed horizontal value / Different masses / With ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Net force / Signed horizontal value / Different masses / Without ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Acceleration / Magnitude (size only) / Equal masses / With ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Acceleration / Magnitude (size only) / Equal masses / Without ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Acceleration / Magnitude (size only) / Different masses / With ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Acceleration / Magnitude (size only) / Different masses / Without ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Acceleration / Signed horizontal value / Equal masses / With ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Acceleration / Signed horizontal value / Equal masses / Without ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Acceleration / Signed horizontal value / Different masses / With ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Net Force and Acceleration Ranking / Acceleration / Signed horizontal value / Different masses / Without ties | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 | Newton's Second Law / Newton's Second Law | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 | Center of Mass / One Dimensional | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 | Center of Mass / Two Dimensional | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
@@ -324,6 +379,18 @@ Route: `file:app_pages/1_2.1_Forces.py::centripetal_force` ([page](../app_pages/
 | Cart on a Vertical Loop | [generator metadata](../utils/generators/forces/centripetal_force_generator.py) |  |  |
 | Conical Pendulum | [generator metadata](../utils/generators/forces/centripetal_force_generator.py) |  |  |
 | Flat Curve with Friction | [generator metadata](../utils/generators/forces/centripetal_force_generator.py) |  |  |
+
+## Momentum / Create a worksheet
+
+Route: `utils.worksheet_ui:render_momentum_worksheet` ([page](../utils/worksheet_ui.py)); minimum level: high.
+
+| Problem type / mode | Discovery source | Review | Findings / next work |
+|---|---|---|---|
+| Momentum Comparisons / Momentum magnitude and direction | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Collision Comparisons / Impulse and average force | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Impulse and Momentum Change Table / Missing values | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Hit and Stick Momentum Ledger / Sticking collisions | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Impulse from Force-Time Graphs / Signed area and direction | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 
 ## Momentum / Momentum Comparisons
 

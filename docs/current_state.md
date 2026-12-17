@@ -4,8 +4,7 @@ _Last reconciled with source: 2026-10-12_
 
 Read this first for implemented behavior. Priorities live in
 [project_roadmap.md](project_roadmap.md); the repeatable rollout process lives in
-[site_update_process.md](site_update_process.md). Historical audit records remain
-useful evidence but are not current completion claims.
+[site_update_process.md](site_update_process.md).
 
 ## Site scope and tracking
 
@@ -26,8 +25,7 @@ and after incorrect answers on Easy, Medium, and Hard.
 Newton's Second Law classroom layout (2026-10-27): Medium/Hard organizing-help
 feedback now appears directly under its own input in each given/calculation
 column, including correct, incorrect and changed-entry messages. The final Submit
-button is primary/red. New Question was initially moved to the sidebar; the
-2026-11-12 navigation update above restores it to the main activity. The primary
+button is primary/red. The primary
 Submit option is enabled only on Newton's Second Law;
 other standard pages retain their existing controls. Organizer checking remains
 independent of final scoring. The force-setup regression checks cover feedback
@@ -739,9 +737,7 @@ python tools/build_organizing_inventory.py --check
 
 Earlier work established dict payloads, shared State helpers, stable progress IDs
 with history migration, equation rendering, diagram matching, and correctness/export
-repairs. See the [September follow-up](implementation_fixes_2026-09-15.md) and
-[correction record](implementation_fixes_2026-09-14.md). Custom pages still have
-separate lifecycles; consult [compatibility limits](compatibility_limits.md) and
+repairs. Custom pages have separate lifecycles. Consult [page conventions](page_conventions.md) and
 [activity flow](activity_flow.md) before sharing UI features.
 
 Current gaps are tracked as work, not assumed solved: content-combination review,

@@ -2,13 +2,13 @@
 
 Edit `utils/layout_config.py` to tune the question rows across the standard
 generator pages, Relative Motion, current-electricity pages, and Stoichiometry
-Practice. No solve-for labels or available targets were changed in this update.
+Practice.
 
 | Setting | Default | Purpose |
 |---|---:|---|
 | `PROBLEM_TYPE_WIDTH` | 3 | Problem type (reaction type in Stoichiometry) |
 | `DIFFICULTY_WIDTH` | 1.2 | Difficulty selector |
-| `SOLVE_FOR_WIDTH` | 4 | Solve-for selector when available |
+| `SOLVE_FOR_WIDTH` | 1.6 | Solve-for selector when available |
 | `CONTROL_GAP` | `"small"` | Space between columns |
 | `EQUATION_EXPANDER_WIDTH` | 5 | Equation expander share on its own row |
 | `EQUATION_TOGGLE_WIDTH` | 1.5 | More Equations checkbox share |

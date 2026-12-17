@@ -80,10 +80,10 @@ def inventory():
         handler = entry["handler"]
         source = handler.removeprefix("file:").split("::")[0] if handler.startswith("file:") else handler.split(":")[0].replace(".", "/") + ".py"
         if activity == "Create a worksheet":
-            unit = "Forces" if trail[0] == "Dynamics" else "Kinematics"
+            unit = "Forces" if trail[0] == "Dynamics" else trail[0]
             types = [(f"{name} / {kind}", "worksheet catalog")
                      for name in UNIT_ACTIVITIES[unit]
-                     for kind in ACTIVITIES[name]().stored_metadata()]
+                     for kind in ACTIVITIES[name]().get_problem_types()]
         elif activity in GENERATORS:
             gen = generators[GENERATORS[activity]]
             kinds = list(gen.stored_metadata())
@@ -124,7 +124,7 @@ Previously passing solve-for and payload tests do not fill these review cells.
 Recorded assessments are limited to the migrated families listed below.
 
 Scope: every routed activity, including Advanced routes, custom pages, explorers,
-labs, and both worksheet builders. Rows represent selectable problem types or
+labs, and worksheet builders. Rows represent selectable problem types or
 named modes; custom activities without such a selector use a descriptive task row.
 Difficulty/solve-for combinations, randomized scenario branches, and individual
 worksheet recipes are future review dimensions, not all separately enumerated here.

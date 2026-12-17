@@ -283,16 +283,6 @@ adaptation, persistent learner history, reflection logging, and free-response
 evaluation require separate pedagogical/privacy decisions. They are not implied
 by student-selected support or session-local practice sequences.
 
-## Completed foundations / historical references
-
-Shared route navigation, dict payloads, State helpers, supported-target solve-for
-catalog, stable progress IDs, correctness guardrails, DOCX equations/Markdown,
-student PDF worksheet tooling, and the five-family organizer foundation are in
-place. Earlier detailed fix records remain linked from current_state. Claims that
-validation still needs its original path repair, solve-for is universally absent,
-or all pages share one lifecycle are obsolete; new gaps should be recorded with
-specific evidence and scope.
-
 ## Precision-aware numerical grading (future iteration; 2026-10-13)
 
 - Record displayed givens and their rounding precision alongside full-precision

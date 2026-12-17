@@ -2,9 +2,9 @@
 
 For the exhaustive routed activity/problem-type checklist and explicit review
 blanks, use the [organizing-help inventory](organizing_help_inventory.md).
-The family-level recommendations below are planning guidance, not completed reviews.
-Use the [rollout process](site_update_process.md) and [current roadmap](project_roadmap.md)
-for execution order; dated rollout notes below are historical findings.
+For enabled activities, see [current state](current_state.md#organizing-help-implemented).
+Use the [rollout process](site_update_process.md) and [roadmap](project_roadmap.md)
+for review criteria and priorities.
 
 ## Implemented contract
 
@@ -36,8 +36,7 @@ statuses to the student-facing ? and x markers. The compatibility `setup_expecte
 map remains on accelerated-motion payloads, derived from the new source.
 
 The workspace reads profile roles dynamically and renders nothing without setup
-metadata. Page opt-ins now include Accelerated Motion, Constant Speed, Momentum,
-Wave Properties, and Single Resistor. Constant Speed is enabled
+metadata. Constant Speed is enabled
 within Constant Motion; other Constant Motion branches remain unsupported and
 show no organizing-help panel. Explicit checking, independent grading, and session-local
 state behavior are unchanged.
@@ -58,10 +57,9 @@ No persistence, email, event collection, or automatic live grading is introduced
 
 ## Readiness by page / activity family
 
-These are implementation entry points and required work, not claims that all
-branches have been migrated or individually audited for prompt correctness.
+Use these design considerations when extending coverage to new branches.
 
-| Page/activity | Required construction before enabling |
+| Page/activity | Design considerations |
 |---|---|
 | Accelerated Motion | Migrated; keep schema, prompt, equation, and target checks in regression coverage. |
 | Constant Motion | Constant Speed metadata/equations ready; average and combined variants need leg-specific distance/displacement and time roles, and explicit totals. |
@@ -73,10 +71,9 @@ branches have been migrated or individually audited for prompt correctness.
 | Forces | Separate net/applied/normal/friction/tension/weight; add body and system context. Tension, incline, Atwood, and center-of-mass branches need their own profiles and prompt metadata. |
 | Momentum and Impulse | Add object and before/after roles; distinguish impulse, momentum, change in momentum, and contact time. Collision and multipart targets require explicit target lists. |
 | Energy | Separate energy type and state, work, power, thermal loss, distance, and height; avoid assuming every internally computed intermediate is given. |
-| Waves | Wave Properties' four roles and eight forms are migrated/enabled and teacher checked. Harmonics and sound-level quantities remain unreviewed for organizing help. |
+| Waves | Review harmonics and sound-level quantities separately from Wave Properties. |
 | Static Electricity | Numeric Coulomb/field cases need charge and object roles; friction, conduction, and induction sequence/sign activities need a different organizing interaction. |
-| Current Electricity / Circuits | Single Resistor's V/I/R profile is enabled across all difficulties; teacher review pending. Series Current/Voltage Drop and power/charge/time require separate reviews and component/source/total roles. |
-| Series/Parallel Circuits | Build component/branch/whole-circuit groups from topology; a flat five-column form is not an appropriate default. |
+| Circuits | Distinguish source, component, branch and total quantities. Group fields by circuit topology. |
 | Stoichiometry | Add species, amount kind, reaction role, and conversion basis; constants and molar masses need explicit availability rules. Custom page flow needs an adapter to the shared renderer. |
 | Compound Names | Formula/name/charge reasoning requires a distinct scaffold, not numeric givens. |
 | Math Skills | Arithmetic and rearrangement need expression/step assistance; do not force physical-quantity roles onto them. |
@@ -93,27 +90,6 @@ branches have been migrated or individually audited for prompt correctness.
    values, requested/hidden separation, and unsupported branches.
 5. Review the layout with realistic field counts and narrow screens, then opt in
    the page. Keep unsupported branches free of organizing-help UI.
-
-Constant Speed, Momentum, Wave Properties, and Single Resistor are enabled. Follow
-Single Resistor's teacher review checkpoint, then simple force/mass/acceleration. Build
-object/axis/component grouping before enabling collisions or circuit networks.
-
-
-## Proposed review order after the ready-feature rollout (2026-10-03)
-
-This is an estimate of implementation difficulty, not a readiness assessment.
-Unreviewed inventory rows remain blank until their actual branches are inspected.
-
-1. Simple scalar relations: Momentum, Wave Properties, Single Resistor; then
-   Newton's Second Law's simplest cases. Review difficulty-dependent branches
-   before enabling an entire problem type.
-2. More single-object quantities: energy/work, basic impulse, rotational motion
-   (unit conversions), and simple torque. Establish unit/sign policies explicitly.
-3. Multiple stages, objects, or axes: average/combined motion, projectiles,
-   relative motion, collisions, and multi-force systems. Add grouping first.
-4. Circuit networks and chemistry: topology/species roles and conversion context.
-5. Graphs, rankings, symbolic exercises, and explorers: design a suitable scaffold
-   before deciding whether any of the numeric organizer should be reused.
 
 Worksheet builders remain a separate export decision rather than automatically
 inheriting the practice page's organizing-help review status.
@@ -132,23 +108,8 @@ All displayed equations use shared profile symbols. The regression test checks
 prompt/given agreement, no feedback before Check setup, all targets, value mix-ups,
 question resets, and independent final-answer grading.
 
-## Wave Properties rollout findings (2026-10-12)
-
-Wave Properties now covers eight given/target forms with a four-role organizer,
-shared equations/units, and four solve-for targets. Displayed period givens drive
-answers; derived-but-unstated quantities remain absent. Automated checks passed;
-the teacher confirmed period problems and Tab/Enter behavior. See [its coverage review](wave_properties_review.md).
-The current queue remains in the roadmap.
-
-## Single Resistor rollout findings (2026-10-12)
-
-The case model emits a V/I/R setup profile; both circuit payload adapters preserve
-it. The custom page retains a normalized payload and aligns its existing question
-number with the shared organizer ID, allowing shared checking/reset behavior
-without replacing circuit scoring. Givens and diagram labels use the same displayed
-values. All nine target/difficulty branches and 507 curated cases passed review
-checks; teacher/browser layout review is pending. See the [existing circuit guide](current_electricity_ohms_law.md#single-resistor-organizing-help-scope).
-Other circuit subtypes and printed organizers remain separate work.
+For branch coverage, see the [Wave Properties review](wave_properties_review.md) and
+[Single Resistor guide](current_electricity_ohms_law.md#single-resistor-organizing-help-scope).
 
 ## Layout and equation-reference preferences
 

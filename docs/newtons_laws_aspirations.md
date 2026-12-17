@@ -228,16 +228,6 @@ inventoried activities. Likewise, accounts, dashboards, persistent progress,
 automatic mastery adaptation, and the deferred two-axis extension need separate
 scope decisions. Their absence does not block the proposed first release.
 
-## Handoff to the next chat
-
-Read this document with the roadmap and current-state page; inspect the current
-source before making reuse assumptions. Start with C4, agree the concrete original
-scenarios and feedback, implement the bounded activity, and review it before
-expanding. Maintain this document as the unit's aspiration; record shipped scope
-in current state and implementation evidence in the existing rollout/review
-structure. Do not mark these catalog entries complete solely because a shared
-renderer or generator has been created.
-
 ## C4 pilot implementation record
 
 Implemented 2026-10-19 as **Dynamics > Recognizing Forces**, available at High School

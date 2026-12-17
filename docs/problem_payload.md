@@ -26,6 +26,23 @@ Normalization rules:
 - Unknown top-level keys are placed under `extras` by the normalizer.
 - Missing required keys cause a validation error.
 - Normalization copies `extras` rather than mutating the caller's dictionary. Numeric answers must be real and finite.
-- Interface stores the normalized payload. Extension fields may be top-level or inside `extras`; canonical fields listed above remain top-level. See [the current compatibility and export contract](implementation_fixes_2026-09-14.md).
+- Interface stores the normalized payload. Extension fields may be top-level or inside `extras`; canonical fields listed above remain top-level.
 - `unique_choices` is an explicit ranking constraint; dropdown inputs alone do not require unique answers.
 - `diagram_renderer` may supply a callable that converts raw `diagram_data` into a figure for both UI and export.
+
+## Word export
+
+Use `utils.problem_adapters.with_diagram_renderer` for raw generator diagrams
+and `circuit_payload` or `matching_payload` for custom cases. For unattended
+exports, pass `output_path` and `open_document=False` to
+`xtrct_docs.document_creator.create_doc`. Set `include_graphs=False` to omit diagrams.
+
+Questions and section instructions support Markdown blocks. Answers support
+inline formatting. Supported LaTeX becomes editable Word math. Unsupported TeX
+raises an error. Use diagram payloads for images. The exporter does not fetch
+image URLs or interpret raw HTML.
+
+Generate a fixture with
+`python tools/test_progress_and_formatting.py --sample review_samples/worksheet_formatting.docx`.
+In Word, check equation editing, nested lists, table widths and page breaks in
+print preview. Check diagram placement and answer keys on a multi-version export.

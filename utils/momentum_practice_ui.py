@@ -17,6 +17,21 @@ from utils.ui_components import render_header
 from utils.ui_state import State
 
 
+COMPARISON_ROW_CSS = """
+<style>
+.st-key-momentum_comparison_cards [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important;
+    gap: 0.5rem;
+}
+.st-key-momentum_comparison_cards [data-testid="stColumn"] {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+}
+</style>
+"""
+
+
 def render_momentum_comparisons():
     render_practice(
         "Momentum Comparisons",
@@ -40,6 +55,7 @@ def render_collision_comparisons():
         r"|\Delta p_x|=m|v_{f,x}-v_{i,x}|,\qquad |F_{\mathrm{net,avg},x}|=\frac{|J_x|}{\Delta t}",
         "Compare how much each cart’s momentum changes first. To compare average net force, "
         "also consider the time over which that change happens.",
+        layout="collision_cases",
     )
 
 
@@ -109,9 +125,10 @@ def force_graph(profile):
 
 def render_card(card):
     label, facts = card
-    with st.container(border=True):
-        st.markdown(f"**{label}**")
-        st.markdown(facts)
+    container = st.container(border=True)
+    container.markdown(f"**{label}**")
+    container.markdown(facts)
+    return container
 
 
 def render_practice(title, instructions, boards, equation, expanded_equation, hint, *, layout=None, difficulties=()):
@@ -170,7 +187,10 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
     else:
         st.write(instructions)
 
-    if layout not in ("cart_ranks", "graph"):
+    comparison_layout = layout in ("cart_ranks", "collision_cases")
+    if comparison_layout:
+        st.html(COMPARISON_ROW_CSS)
+    elif layout != "graph":
         columns = st.columns(len(board.cards)) if len(board.cards) > 1 else [st.container()]
         for column, card in zip(columns, board.cards):
             with column:
@@ -197,12 +217,17 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
                                          key=state.key(key), disabled=complete)
             answers[index] = answer
 
-        if layout == "cart_ranks":
-            for index, (column, card) in enumerate(zip(st.columns(3), board.cards)):
-                with column:
-                    render_card(card)
-                    render_answer(index)
-            for index in range(len(board.cards), len(answers)):
+        if comparison_layout:
+            with st.container(key="momentum_comparison_cards"):
+                columns = st.columns(len(board.cards), gap="small")
+                for index, (column, card) in enumerate(zip(columns, board.cards)):
+                    with column:
+                        container = render_card(card)
+                        if layout == "cart_ranks":
+                            with container:
+                                render_answer(index)
+            first_followup = len(board.cards) if layout == "cart_ranks" else 0
+            for index in range(first_followup, len(answers)):
                 render_answer(index)
         elif layout == "table_inputs":
             for index, column in enumerate(st.columns(len(answers))):

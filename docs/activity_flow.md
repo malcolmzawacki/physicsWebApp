@@ -1,7 +1,6 @@
 # Reusing feedback and automatic question advancement
 
-For additional open constraints beyond the countdown, see
-[Compatibility limits across activity layouts](compatibility_limits.md).
+See [page conventions](page_conventions.md) for behaviors shared across custom layouts.
 
 `utils.word_lists.random_correct_message` and `random_error_message` already
 provide layout-independent feedback text. Select the message when an answer is

@@ -13,8 +13,8 @@ Generators live in `utils/generators/` and are responsible for returning randomi
 
 - Every `stored_metadata()` problem type must declare a permanent, globally unique
   `id` and an `aliases` list of historical display labels. Retain the ID when
-  renaming a type; append its old label to aliases. See the
-  [progress identity contract](implementation_fixes_2026-09-15.md).
+  renaming a type; append its old label to aliases. For custom activities, update the
+  current label and aliases in `utils/progress_ids.py`.
 
 - Return a dict with `question`, `answers`, and `units` at minimum; see `docs/problem_payload.md` for the full schema.
 - Use plain strings for display-ready prompts (Markdown/LaTeX is fine; Streamlit renders both).
