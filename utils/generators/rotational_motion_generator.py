@@ -133,7 +133,8 @@ class RotationalMotionGenerator(BaseGenerator):
             answers.append(conversion["answer"])
             units.append(conversion["unit"])
 
-        return {"question": question, "answers": answers, "units": units}
+        givens = {self.UNIT_LABELS[key]: eq_nums[key] for key in info_keys if key != target}
+        return {"question": question, "answers": answers, "units": units, "extras": {"givens": givens}}
 
     def _build_conversion_prompt(self, target, value):
         """Optionally add a unit-conversion follow-up for angular velocity."""

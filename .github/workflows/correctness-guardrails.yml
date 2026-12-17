@@ -68,6 +68,7 @@ jobs:
           python tools/test_setup_workspace.py
           python tools/test_constant_setup.py
           python tools/test_momentum_setup.py
+          python tools/test_collisions.py
           python tools/test_wave_setup.py
           python tools/test_single_resistor_setup.py
           python tools/test_force_setup.py

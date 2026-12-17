@@ -20,6 +20,44 @@ from xtrct_docs.pdf_preview import page_summary, render_page
 
 
 class Worksheets(unittest.TestCase):
+    def test_momentum_topics_targets_and_print_choices(self):
+        from utils.solve_for import target_options
+        from utils.worksheet_ui import MOMENTUM_ACTIVITIES, activity_difficulties
+        for activity in ("Momentum", "Impulse", "Collisions"):
+            generator = MOMENTUM_ACTIVITIES[activity]()
+            for kind in generator.get_problem_types():
+                for level in activity_difficulties(activity):
+                    targets = target_options(generator, kind, level)
+                    for target in ["mixed", *(t["id"] for t in targets)]:
+                        with self.subTest(activity=activity, kind=kind, level=level, target=target):
+                            sections = generate_sections([(activity, kind, level, target, 1)])
+                            question = sections[0]["problems"][0]
+                            self.assertTrue(question["answers"])
+                            self.assertNotIn("slows down by -", question["question"])
+                            if level == "Hard" and target == "impulse-q.final-velocity":
+                                self.assertIn(" kg ", question["question"])
+                            if kind != "Change in Momentum (Multiple Choice)":
+                                self.assertFalse(question.get("diagram_data"))
+                                continue
+                            original = repr(sections)
+                            for spacing in ("None", "Extra writing space"):
+                                doc = Document(io.BytesIO(render_document(sections, spacing, True, "Momentum Practice")))
+                                self.assertEqual(len(doc.inline_shapes), 1)
+                                answer = question["answers"][0]
+                                self.assertIn(answer, question["question"].split("  \n"))
+                                self.assertIn(answer, "\n".join(p.text for p in doc.paragraphs))
+                                self.assertEqual(repr(sections), original)
+
+    def test_momentum_shortcuts(self):
+        app = AppTest.from_file(str(ROOT / "Home.py"), default_timeout=30).run()
+        for activity in ("Momentum", "Impulse", "Collisions"):
+            app.session_state["router_section"] = "Momentum"
+            app.session_state["router_activity"] = activity
+            app.run()
+            app.button(key="worksheet_shortcut_" + activity).click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.selectbox(key="momentum_worksheet_activity").value, activity)
+
     def test_density_options_preserve_content_and_whole_questions(self):
         sections = generate_sections([("Match the Free-Body Diagram", "All contexts", "Standard", "mixed", 2)])
         original = repr(sections)

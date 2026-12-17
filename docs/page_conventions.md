@@ -164,3 +164,65 @@ The newer current electricity custom pages improved layout clarity, but they ini
 - star-based gamification
 
 Future implementations should treat those as baseline expectations, not optional embellishments.
+
+## Shared question controls
+
+Edit `utils/layout_config.py` to tune the question rows across the standard
+generator pages, Relative Motion, current-electricity pages, and Stoichiometry
+Practice.
+
+| Setting | Default | Purpose |
+|---|---:|---|
+| `PROBLEM_TYPE_WIDTH` | 3 | Problem type (reaction type in Stoichiometry) |
+| `DIFFICULTY_WIDTH` | 1.2 | Difficulty selector |
+| `SOLVE_FOR_WIDTH` | 1.6 | Solve-for selector when available |
+| `CONTROL_GAP` | `"small"` | Space between columns |
+| `EQUATION_EXPANDER_WIDTH` | 5 | Equation expander share on its own row |
+| `EQUATION_TOGGLE_WIDTH` | 1.5 | More Equations checkbox share |
+
+Widths are relative shares of the available row, not pixels. Increase only
+`DIFFICULTY_WIDTH` to give Medium more room; the other columns surrender space
+proportionally. Streamlit controls narrow-screen stacking; these settings do not
+guarantee a particular minimum width or prevent long labels being truncated.
+
+The control order is Problem Type, Difficulty, Solve for. A missing solve-for
+selector leaves that position empty, preserving consistent column proportions.
+Current-electricity type/difficulty radios are now dropdowns to fit the same row.
+This changes presentation, not circuit content or targets.
+
+More Equations sits to the right of the equation expander on a separate full-width
+row. It keeps the existing widget key and updates the displayed equation set on
+the same rerun without generating a new question. Equations remain hidden on pages
+that already disable them. Matching graph layout is unchanged.
+
+## Feedback and advancement
+
+`utils.word_lists.random_correct_message` and `random_error_message` already
+provide layout-independent feedback text. Select the message when an answer is
+scored and save it in namespaced State when feedback persists across reruns.
+Rendering must not re-award stars or record another attempt.
+
+`utils.activity_flow.next_question_countdown(state, question_id, on_next, seconds=3)`
+provides the progress bar and Cancel Next Question control. Call it only after
+correct feedback and any worked solution have been rendered. The caller supplies
+the question replacement callback, including its selected options and rerun.
+No generator, payload schema, scoring rule, or page layout is assumed.
+
+The two circuit pages use a five-second correct-answer countdown with Cancel Next
+Question as of 2026-10-12. Their shared `ui_components.render_calculation_feedback`
+shows incorrect worked feedback directly and offers correct calculations in a
+collapsed expander. Wrong answers wait for New Question (Circuit); paused correct answers
+also offer New Question (Circuit). Custom messages are chosen once at grading and retained
+across reruns. Scoring remains one attempt per question.
+
+The timer deadline survives reruns. Cancellation is keyed by activity and question,
+so it does not carry into another question or another page. If cancellation is
+removed after the deadline, advancement is immediate. The callback fires at most
+once for a given question ID. A different question must use a new ID.
+
+Use `Interface.loading_q_dict` only for standard pages. On custom pages,
+pass a callback that respects page-specific state, including Relative Motion's
+canonical case and selected solve-for target. The synchronous countdown honors
+the shared auto-load preference. Re-enabling it starts a fresh timer.
+Check behavior with `tools/test_activity_flow.py` and
+`tools/test_relative_motion_page.py`.

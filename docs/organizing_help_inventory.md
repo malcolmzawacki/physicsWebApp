@@ -1,7 +1,7 @@
 # Organizing-help activity and problem-type inventory
 
 Generated from the current route catalog and generator/worksheet metadata, with
-explicit adapters for custom pages. **54 routes; 235 problem-type/mode rows.**
+explicit adapters for custom pages. **54 routes; 241 problem-type/mode rows.**
 
 A blank **Review** or **Findings / next work** cell means **not yet evaluated for
 organizing help**. Discovery is not review, migration, or proof of readiness.
@@ -391,6 +391,12 @@ Route: `utils.worksheet_ui:render_momentum_worksheet` ([page](../utils/worksheet
 | Impulse and Momentum Change Table / Missing values | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 | Hit and Stick Momentum Ledger / Sticking collisions | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 | Impulse from Force-Time Graphs / Signed area and direction | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Momentum / Momentum | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Impulse / Change in Momentum (Multiple Choice) | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Impulse / Change in Momentum | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Impulse / Impulse | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Collisions / Inelastic Collision | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Collisions / Elastic Collision | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 
 ## Momentum / Momentum Comparisons
 

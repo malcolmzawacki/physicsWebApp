@@ -40,15 +40,6 @@ class BaseGenerator(ABC):
         return {}  # Default: no button options, use text input
     
     
-    # Utility methods for new interface
-    def validate_result_dict(self, result: dict) -> bool:
-        """Validate that dictionary has required fields"""
-        required_fields = ['question', 'answers', 'units']
-        for field in required_fields:
-            if field not in result:
-                raise ValueError(f"Generator missing required field '{field}'")
-        return True
-
     # Optional metadata hook used by the UI to display equations or notes
     def stored_metadata(self) -> Dict[str, Dict[str, Any]]:
         """Return the full metadata map for this generator."""

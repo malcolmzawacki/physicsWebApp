@@ -155,10 +155,18 @@ class RelativeMotionGenerator(BaseGenerator):
             explanation += " The shared water current cancels in the subtraction."
         if missing:
             explanation += " Isolate the missing term; its sign is part of the answer."
+        givens = {item["label"] + " (m/s)": item["value"] for item in displayed if item["value"] is not None}
+        if "gap" in case:
+            givens["Initial gap (m)"] = case["gap"]
+        if case["kind"] == "separation":
+            givens["Time (s)"] = case["time"]
+        if missing:
+            givens[f"{case['result_label']} ({result_unit})"] = case["result"]
         return dict(question="\n\n".join(question), answers=[answer], units=[f"{label} ({unit})"],
                     problem_type=case["problem_type"], difficulty=case["difficulty"], diagram_data=displayed,
                     hints=["Keep each velocity paired with its observer. Add along a chain; subtract between objects."],
-                    extras=dict(case=case, solve_for=solve_for, solution_equations=equations, explanation=explanation))
+                    extras=dict(case=case, solve_for=solve_for, solution_equations=equations, explanation=explanation,
+                                givens=givens))
 
     def selected_question(self, problem_type, difficulty, target):
         """Render one declared unknown, identified by its named reference frames."""

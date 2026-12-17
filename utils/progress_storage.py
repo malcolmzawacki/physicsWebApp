@@ -2,7 +2,8 @@
 import json
 import math
 from pathlib import Path
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 import base64
 import uuid
 
@@ -12,6 +13,18 @@ import streamlit.components.v1 as components
 HISTORY_KEY = "practice_answer_history"
 CODE_KEY = "practice_session_code"
 STATE_KEY = "_progress_storage_state"
+EASTERN = ZoneInfo("America/New_York")
+
+
+def progress_window(now=None):
+    """Return consecutive 5 a.m. Eastern boundaries in browser milliseconds."""
+    local = (now or datetime.now(EASTERN)).astimezone(EASTERN)
+    start = local.replace(hour=5, minute=0, second=0, microsecond=0, fold=0)
+    if local < start:
+        start -= timedelta(days=1)
+    end = start + timedelta(days=1)
+    return {"start": int(start.timestamp() * 1000), "end": int(end.timestamp() * 1000),
+            "date": start.date().isoformat()}
 
 _storage = components.declare_component(
     "practice_progress_storage",
@@ -65,11 +78,15 @@ def valid_snapshot(snapshot):
             return False
         if "Unit" in row and not isinstance(row["Unit"], str):
             return False
-        if "Checked at" in row:
-            if not isinstance(row["Checked at"], str):
+        if "Question ID" in row and (not isinstance(row["Question ID"], str) or not row["Question ID"]):
+            return False
+        for field in ("Started at", "Checked at"):
+            if field not in row:
+                continue
+            if not isinstance(row[field], str):
                 return False
             try:
-                if datetime.fromisoformat(row["Checked at"]).tzinfo is None:
+                if datetime.fromisoformat(row[field]).tzinfo is None:
                     return False
             except ValueError:
                 return False
@@ -101,11 +118,17 @@ def accept_snapshot(snapshot):
         return False
     previous = st.session_state.get(STATE_KEY)
     local = history_for_storage()
-    if previous is None or previous["generation"] == snapshot["generation"]:
-        known = {row["_record_id"] for row in snapshot["history"]}
-        history = snapshot["history"] + [row for row in local if row["_record_id"] not in known]
-    else:
-        history = snapshot["history"]
+    pending = local
+    if previous and previous["generation"] != snapshot["generation"]:
+        pending = []
+        # A submission can arrive between the browser's 5 a.m. poll and its
+        # response. Keep these new answers, but never undo a same-day clear.
+        start = snapshot.get("starts_at")
+        if type(start) is int and previous["expires_at"] <= start < snapshot["expires_at"]:
+            pending = [row for row in local if row.get("Checked at") and
+                       datetime.fromisoformat(row["Checked at"]).timestamp() * 1000 >= start]
+    known = {row["_record_id"] for row in snapshot["history"]}
+    history = snapshot["history"] + [row for row in pending if row["_record_id"] not in known]
     changed = (history != local or st.session_state.get(CODE_KEY) != snapshot["code"])
     st.session_state[HISTORY_KEY] = history
     st.session_state[CODE_KEY] = snapshot["code"]
@@ -163,6 +186,7 @@ def render_progress_storage():
     metadata = {key: value for key, value in snapshot.items() if key != "history"} if snapshot else None
     known_record_ids = [row["_record_id"] for row in st.session_state.get(HISTORY_KEY, [])]
     event = _storage(snapshot=metadata, history=history, known_record_ids=known_record_ids,
+                     progress_window=progress_window(),
                      key="practice_progress_browser", default=None)
     if isinstance(event, dict) and event.get("snapshot"):
         # Component values persist across reruns. Consume each response only once.

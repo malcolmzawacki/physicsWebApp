@@ -28,9 +28,45 @@ def click(app, label):
 
 
 class SessionProgressTests(unittest.TestCase):
+    def test_copy_has_individual_retries_while_table_stays_grouped(self):
+        import csv
+        import io
+        from unittest.mock import patch
+        app = page("Chemistry", "Stoichiometry Practice")
+        first = app.session_state["stoichiometry_progress_question"].copy()
+        app.run()
+        app.number_input[0].set_value(0.0)
+        click(app, "Submit Answer")
+        app.number_input[0].set_value(float(app.session_state["stoichiometry_answer"]))
+        click(app, "Submit Answer")
+        checks = app.session_state[HISTORY_KEY]
+        self.assertEqual([row["Result"] for row in checks], ["Incorrect", "Correct"])
+        with patch("utils.progress_clipboard._clipboard") as clipboard:
+            click(app, "My Current Session Progress")
+            data = clipboard.call_args.kwargs["text"]
+        self.assertEqual(app.table[0].value["Checks"].tolist(), [2])
+        self.assertNotIn("Question", app.table[0].value.columns)
+        copied = list(csv.DictReader(io.StringIO(data), delimiter="\t"))
+        self.assertEqual(len(copied), 2)
+        self.assertEqual(len({row["Check ID"] for row in copied}), 2)
+        for row, check in zip(copied, checks):
+            self.assertNotIn("Question", row)
+            self.assertTrue(row["Givens"])
+            self.assertTrue(row["Requested"])
+            self.assertNotIn("Consider the reaction", data)
+            self.assertEqual(row["Question ID"], first["id"])
+            self.assertEqual(datetime.fromisoformat(row["Started at"]), datetime.fromisoformat(first["start"]))
+            self.assertEqual(datetime.fromisoformat(row["Submitted at"]), datetime.fromisoformat(check["Checked at"]))
+            self.assertEqual(row["Result"], check["Result"])
+        click(app, "Back to practice")
+        self.assertEqual(app.session_state["stoichiometry_progress_question"], first)
+        click(app, "New Problem")
+        self.assertNotEqual(app.session_state["stoichiometry_progress_question"]["id"], first["id"])
+
     def test_standard_navigation_reruns_manual_next_and_new_session(self):
         app = page("Kinematics", "Constant Motion")
         qid = app.session_state["const_motion__question_id"]
+        first = app.session_state["const_motion__progress_question"].copy()
         inputs = [f for f in app.text_input if "setup_input" not in f.key]
         inputs[0].set_value("nan")
         click(app, "Submit")
@@ -43,6 +79,8 @@ class SessionProgressTests(unittest.TestCase):
         self.assertEqual(app.session_state["const_motion__question_id"], qid)
         self.assertEqual(len(app.session_state[HISTORY_KEY]), 1)
         self.assertEqual(app.session_state[HISTORY_KEY][0]["Result"], "Correct")
+        self.assertEqual(app.session_state[HISTORY_KEY][0]["Started at"], first["start"])
+        self.assertEqual(app.session_state[HISTORY_KEY][0]["Question ID"], first["id"])
         self.assertEqual(app.session_state[HISTORY_KEY][0]["Unit"], "Kinematics")
         self.assertIsNotNone(datetime.fromisoformat(app.session_state[HISTORY_KEY][0]["Checked at"]).tzinfo)
         code = app.session_state[SESSION_CODE_KEY]
@@ -59,6 +97,7 @@ class SessionProgressTests(unittest.TestCase):
         self.assertFalse(app.checkbox(key=AUTO_LOAD_KEY).value)
         self.assertEqual(app.session_state["const_motion__question_id"], qid)
         click(app, "New Question")
+        self.assertNotEqual(app.session_state["const_motion__progress_question"]["id"], first["id"])
         self.assertEqual(app.session_state["const_motion__question_id"], qid + 1)
         self.assertEqual(len(app.session_state[HISTORY_KEY]), 1)
         self.assertEqual(app.session_state[SESSION_CODE_KEY], code)

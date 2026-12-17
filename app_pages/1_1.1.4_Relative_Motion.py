@@ -10,7 +10,7 @@ def relative_motion():
     from utils.ui_components import equation_controls
     from utils.layout_config import question_columns
     from utils.activity_flow import next_question_countdown
-    from utils.session_progress import record_answer, format_answers
+    from utils.session_progress import question_loaded, record_answer, format_answers
     from utils.word_lists import random_correct_message, random_error_message
 
     if st.session_state.get("nav_level") != "advanced":
@@ -44,6 +44,7 @@ def relative_motion():
         state.pop("last_result")
         state.pop("feedback_message")
     payload = state.get("payload")
+    question_loaded(state, state.get("question_id"))
     equation_controls(generator, kind, state, state.key("more_equations"), generator.stored_metadata())
     left, right = st.columns([1, 1.25])
     with left:
@@ -62,7 +63,8 @@ def relative_motion():
                 correct = answer_matches(value, payload["answers"][0])
                 record_answer("Relative Motion", payload["question"],
                               format_answers([raw], payload["units"]), format_answers(payload["answers"], payload["units"]),
-                              correct, difficulty=difficulty, problem_type=kind, explanation=payload["extras"]["explanation"],
+                              correct, state=state, difficulty=difficulty, problem_type=kind, explanation=payload["extras"]["explanation"],
+                              givens=payload["extras"].get("givens"), requested=payload["units"],
                               equations=payload["extras"]["solution_equations"])
                 ui.update_performance(kind, difficulty, correct)
                 if correct:

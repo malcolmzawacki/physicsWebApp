@@ -29,7 +29,8 @@ class MomentumWorksheet:
                     for row in (rows[0], *rows[2:])
                 ]
             elif not board.force_profile:
-                lines.extend((f"**{label}**", facts))
+                facts = "   |   ".join(line.strip() for line in facts.splitlines())
+                lines.append(f"**{label}**   {facts}")
 
         result = {
             "answers": [q.answer for q in board.questions],
@@ -45,12 +46,12 @@ class MomentumWorksheet:
                 choices = " / ".join(q.choices)
                 lines.append(f"{q.prompt} {choices or '__________'}")
         if board.force_profile:
-            result.update(diagram_data=board.force_profile, graph_doc_width=4.2)
+            result.update(diagram_data=board.force_profile, inset_diagram=True, inset_doc_width=3.25)
         result["question"] = "  \n".join(lines)
         return result
 
     def generate_diagram(self, diagram_data, problem_type=None, difficulty=None):
-        return force_graph_figure(diagram_data)
+        return force_graph_figure(diagram_data, for_print=True)
 
 
 class WorksheetMomentumComparisons(MomentumWorksheet):
@@ -94,3 +95,42 @@ class WorksheetForceTimeGraphs(MomentumWorksheet):
 
     def make_board(self, difficulty):
         return random_force_area(self.previous, difficulty=difficulty)
+
+
+def impulse_inset(data):
+    """Draw two states at print size using a common signed arrow scale."""
+    from matplotlib.figure import Figure
+    from matplotlib.patches import Rectangle
+
+    fig = Figure(figsize=(2.7, 0.92))
+    ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 2), ylim=(0, 1))
+    ax.set_axis_off()
+    values = data["before_value"], data["after_value"]
+    scale = 0.78 / max(map(abs, values))
+    unit = "N·s" if data["label_type"] == "momentum" else "m/s"
+    for x, label, value in zip((0.5, 1.5), ("Before", "After"), values):
+        ax.text(x, 0.89, f"{value} {unit}", ha="center", va="center", fontsize=10)
+        length = value * scale
+        ax.arrow(x - length / 2, 0.68, length, 0, width=.014, head_width=.09,
+                 head_length=min(.08, abs(length) / 2), length_includes_head=True, color="black")
+        ax.add_patch(Rectangle((x - .35, .29), .7, .28, fill=False))
+        ax.text(x, .43, f"{data['mass']} kg", ha="center", va="center", fontsize=9)
+        ax.text(x, .13, label, ha="center", va="center", fontsize=9)
+    return fig
+
+
+def prepare_impulse_question(problem):
+    """Keep the sampled choices and givens together beside the paper diagram."""
+    if not problem.get("diagram_data"):
+        problem["question"] = " ".join(problem["question"].split())
+        return
+    choices = problem.pop("button_options")[0]
+    target = "force-time pair" if problem["difficulty"] == "Hard" else "change in momentum"
+    prompt = f"Circle the correct {target}. Right is positive."
+    options = [f"{letter}) {choice}" for letter, choice in zip("ABCD", choices)]
+    correct = choices.index(problem["answers"][0])
+    problem.update(
+        question="  \n".join([prompt, *options]),
+        answers=[options[correct]], units=["Choice"],
+        diagram_renderer=impulse_inset, inset_diagram=True, inset_doc_width=2.7,
+    )

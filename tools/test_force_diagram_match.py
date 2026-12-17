@@ -78,7 +78,7 @@ def ui_checks():
 
     click("Dynamics")
     click("Match the Free-Body Diagram")
-    assert not at.radio
+    assert all(widget.key == "physics_calculator_mode" for widget in at.radio)
     assert next(b for b in at.button if b.label == "Check diagram").proto.type == "primary"
     click("Check diagram")
     assert at.warning and not at.session_state["force_diagram_match_attempt"]["checks"]

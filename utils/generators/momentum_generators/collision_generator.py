@@ -1,69 +1,95 @@
-# utils/generators/collision_generator.py
 import random
+from math import gcd
 
 from utils.generators.base_generator import BaseGenerator
-from utils.word_lists import random_noun
+from utils.word_lists import objects
+
 
 class CollisionGenerator(BaseGenerator):
+    SCENARIO_WEIGHTS = {
+        "overtaking": 1,
+        "head-on": 1,
+        "stationary": 1,
+        "balanced": 1,
+    }
+
     def __init__(self):
         super().__init__(state_prefix="collision_")
 
-    
-    def choose_problem_dict(self, collision_type: str, difficulty: str):
-        if collision_type == "Elastic Collision":
-            return self._generate_elastic_collision(difficulty)
-        else:
-            return self._generate_inelastic_collision(difficulty)
-        
     def numbers(self, difficulty):
-        coin = random.randint(0,1)
-        m1 = random.randint(1,difficulty)
-        g = random.randint(2,difficulty)
-        h = random.randint(1,difficulty)
-        j = random.randint(1,difficulty)
-        if coin == 1:
-            g *= -1
-            h *= -1
-            j *= -1
-        
-        m2 = m1*g*h
-        v2 = j*(1+g*h)
-        v1 = v2*g
-        v1_p = g*j*(2*h - g*h + 1)
-        v2_p = j*(2*g + g*h - 1)
-        v3 = g*j*(h + 1)
+        """Reverse the two center-of-mass velocities, then shift to the lab frame."""
+        if difficulty < 3:
+            raise ValueError("Difficulty must be at least 3.")
+
+        # Sampling with integer counts keeps the entire construction discrete.
+        scenario, = random.sample(
+            list(self.SCENARIO_WEIGHTS), k=1, counts=list(self.SCENARIO_WEIGHTS.values())
+        )
+        if scenario == "overtaking":
+            c = random.randint(2, difficulty - 1)
+            b = random.randint(1, min(c - 1, difficulty - c))
+        elif scenario == "head-on":
+            c = random.randint(1, (difficulty - 1) // 2)
+            b = random.randint(c + 1, difficulty - c)
+        elif scenario == "stationary":
+            c = random.randint(1, difficulty // 2)
+            b = c
+        else:  # Balanced momentum
+            c = 0
+            b = random.randint(1, difficulty)
+        a = random.randint(1, difficulty - c)
+
+        # m1*a == m2*b. Scale the reduced mass ratio within the same bound.
+        divisor = gcd(a, b)
+        scale = random.randint(1, difficulty // (max(a, b) // divisor))
+        m1 = (b // divisor) * scale
+        m2 = (a // divisor) * scale
+
+        sign = random.choice((-1, 1))
+        v1, v2 = sign * (c + a), sign * (c - b)
+        v1_p, v2_p = sign * (c - a), sign * (c + b)
+        v3 = sign * c
+        if random.getrandbits(1):
+            m1, m2 = m2, m1
+            v1, v2 = v2, v1
+            v1_p, v2_p = v2_p, v1_p
         return m1, v1, m2, v2, v1_p, v2_p, v3
-    
-    def _generate_elastic_collision(self, difficulty):
-        range = self.get_difficulty_range(difficulty)
-        m1, v1, m2, v2, v1_p, v2_p, v3 = self.numbers(range)
-        object1 = random_noun()
-        object2 = random_noun()
-        if v2 < 0:
-            verb = "collides head on into"
+
+    def choose_problem_dict(self, collision_type: str, difficulty: str):
+        m1, v1, m2, v2, v1_p, v2_p, v3 = self.numbers(self.get_difficulty_range(difficulty))
+        object1, object2 = random.sample(objects, 2)
+        if v1 == 0 or v2 == 0:
+            moving, resting = (object1, object2) if v1 else (object2, object1)
+            event = f"The {moving} hits the stationary {resting}."
+        elif v1 * v2 < 0:
+            event = "They collide head-on."
         else:
-            verb = "rear ends"
-        question = f"A {m1:.2f} kg {object1} moving at {v1:.2f} m/s {verb} a {m2:.2f} kg {object2} moving at {v2:.2f} m/s . The {object1} is moving at {v1_p:.2f} after the collision. How fast is the {object2} moving?"
-        answer = v2_p
-        unit = f"{object2} final velocity (m/s)"
-        return {"question": question, "answers": [answer], "units": [unit]}
-    
-    
-    def _generate_inelastic_collision(self, difficulty):
-        range = self.get_difficulty_range(difficulty)
-        m1, v1, m2, v2, v1_p, v2_p, v3 = self.numbers(range)
-        object1 = random_noun()
-        object2 = random_noun()
-        if v2 < 0:
-            verb = "collides head on into"
+            faster, slower = (object1, object2) if abs(v1) > abs(v2) else (object2, object1)
+            event = f"The {faster} catches up to and hits the {slower}."
+
+        question = (
+            f"Take right as positive. A {m1} kg {object1} has a velocity of {v1} m/s "
+            f"and a {m2} kg {object2} has a velocity of {v2} m/s. {event} "
+        )
+        if collision_type == "Elastic Collision":
+            question += (
+                f"After the elastic collision, the {object1} has a velocity of {v1_p} m/s. "
+                f"What is the final velocity of the {object2}?"
+            )
+            answer = v2_p
+            unit = f"{object2} final velocity (m/s)"
         else:
-            verb = "rear ends"
-        question = f"A {m1:.2f} kg {object1} moving at {v1:.2f} m/s {verb} a {m2:.2f} kg {object2} moving at {v2:.2f} m/s . They smush together. How fast are they moving together?"
-        answer = v3
-        unit = f"{object1} and {object2} combined final velocity (m/s)"
-        return {"question": question, "answers": [answer], "units": [unit]}
-    
-    
+            question += "They stick together. What is their combined final velocity?"
+            answer = v3
+            unit = f"{object1} and {object2} combined final velocity (m/s)"
+        givens = {"m1 (kg)": m1, "v1 initial (m/s)": v1, "m2 (kg)": m2, "v2 initial (m/s)": v2}
+        target = "Shared final velocity (m/s)"
+        if collision_type == "Elastic Collision":
+            givens["v1 final (m/s)"] = v1_p
+            target = "v2 final (m/s)"
+        return {"question": question, "answers": [answer], "units": [unit],
+                "extras": {"givens": givens, "requested": target}}
+
     def stored_metadata(self) -> dict[str, dict]:
         """Return metadata mapping for this generator."""
         return {

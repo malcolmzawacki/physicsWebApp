@@ -222,48 +222,6 @@ def _create_side_by_side_graph_layout(container_cell, graph_data, button_options
         right_cell.add_paragraph()
 
 
-# Create main test document
- # Store answers as you generate
-def create_vert_answer_table(target, problem_units, problem_number):
-    """
-    Create a formatted answer table for multipart questions
-    
-    :param target: Document or cell that receives the content
-    :param problem_units: List of unit strings (e.g., ["Direction", "Motion State"])
-    :param problem_number: The problem number for labeling
-    """
-    spacer_para = target.add_paragraph()
-    spacer_para.paragraph_format.keep_with_next = True
-    spacer_para.paragraph_format.keep_together = True
-
-    final_answers_para = target.add_paragraph()
-    final_answers_para.paragraph_format.keep_with_next = True
-    final_answers_para.paragraph_format.keep_together = True
-    final_answers_run = final_answers_para.add_run("Final Answers:")
-    final_answers_run.bold = True
-
-    table = target.add_table(rows=len(problem_units), cols=2)
-    table.alignment = WD_TABLE_ALIGNMENT.LEFT
-    table.style = 'Table Grid'
-
-    for i, unit in enumerate(problem_units):
-        clean_unit = unit.replace('(', '').replace(')', '').strip()
-
-        left_cell = table.cell(i, 0)
-        left_cell.text = clean_unit
-        left_cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.LEFT
-
-        right_cell = table.cell(i, 1)
-        right_cell.text = "_" * 20
-        right_cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.LEFT
-
-    for row in table.rows:
-        row.cells[0].width = Inches(1.5)
-        row.cells[1].width = Inches(3.0)
-
-    _prepare_table_block(table)
-
-
 def create_answer_table(target, problem_units, problem_number, compact=False):
     """
     Create a formatted answer table for multipart questions with horizontal layout
@@ -323,12 +281,6 @@ def create_answer_table(target, problem_units, problem_number, compact=False):
     _prepare_table_block(table)
 
 
-def keep_question_together(doc, question_paragraphs):
-    """Apply 'keep with next' to all paragraphs in a question except the last one"""
-    for i in range(len(question_paragraphs) - 1):
-        question_paragraphs[i].paragraph_format.keep_with_next = True
-
-
 def is_multipart_question(problem):
     """
        Determine if a question has multiple answer parts
@@ -338,23 +290,6 @@ def is_multipart_question(problem):
     """
     return len(problem["answers"]) > 1
 
-
-def create_and_embed_graph(doc, graph_data, filename = "temp_graph.png"):
-    import matplotlib.pyplot as plt
-    plt.figure(figsize=(4,4))
-    plt.plot(graph_data['x'], graph_data['y'])
-    plt.xlabel(graph_data['xlabel'])
-    plt.ylabel(graph_data['ylabel'])
-    plt.title(graph_data['title'])
-    plt.grid(True)
-
-    plt.savefig(filename, dpi=300,bbox_inches='tight')
-    plt.close()
-
-    doc.add_picture(filename, width = Inches(5))
-
-    os.remove(filename)
-    
 
 def format_answer_key_value(value):
     """Display numeric answers to three decimals without changing grading values.

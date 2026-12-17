@@ -24,7 +24,7 @@ def generate_motion_graph_match_payload(primary_order: str) -> dict:
         primary_diagram, _, _ = generator.generate_position_time_graph(
             graph_type, rowsize=4.6, colsize=4.0
         )
-        option_diagrams, correct_index = _build_option_diagrams(
+        option_diagrams, choices = _build_option_diagrams(
             generator.generate_velocity_time_graph, graph_type, graph_types
         )
         prompt = "Match this Position-Time Graph to the correct Velocity-Time Graph:"
@@ -32,7 +32,7 @@ def generate_motion_graph_match_payload(primary_order: str) -> dict:
         primary_diagram, _, _ = generator.generate_velocity_time_graph(
             graph_type, rowsize=4.6, colsize=4.0
         )
-        option_diagrams, correct_index = _build_option_diagrams(
+        option_diagrams, choices = _build_option_diagrams(
             generator.generate_position_time_graph, graph_type, graph_types
         )
         prompt = "Match this Velocity-Time Graph to the correct Position-Time Graph:"
@@ -42,7 +42,8 @@ def generate_motion_graph_match_payload(primary_order: str) -> dict:
         "prompt": prompt,
         "primary_diagram": primary_diagram,
         "option_diagrams": option_diagrams,
-        "correct_index": correct_index,
+        "correct_index": choices.index(graph_type),
+        "graph_types": {"Reference": graph_type, **dict(zip("ABC", choices))},
     }
 
 
@@ -57,4 +58,4 @@ def _build_option_diagrams(generator_fn, correct_type: str, graph_types: list[st
     option_diagrams = [
         generator_fn(entry, rowsize=4.6, colsize=2.5)[0] for entry in choice_list
     ]
-    return option_diagrams, choice_list.index(correct_type)
+    return option_diagrams, choice_list

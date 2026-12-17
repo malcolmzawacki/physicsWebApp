@@ -1,5 +1,5 @@
 from utils.activity_flow import next_question_countdown
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 
 import streamlit as st
 
@@ -103,6 +103,7 @@ def charging_by_conduction_page() -> None:
 
     case = state.get("case")
     question_number = state.get("question_number", 0)
+    question_loaded(state, question_number)
     result = state.get("last_result")
 
     st.subheader("Charging by Conduction")
@@ -256,7 +257,9 @@ def charging_by_conduction_page() -> None:
             f"Box {box}: {charge_count_label(data['sign'], data['chunks'])} ({data['note']})"
             for box, data in case["before_states"].items())
         record_answer("Charging by Conduction", question,
-                      submitted_answer, expected_answer, is_correct, difficulty=difficulty,
+                      submitted_answer, expected_answer, is_correct, state=state, difficulty=difficulty,
+                      givens={box: charge_count_label(d["sign"], d["chunks"]) for box, d in case["before_states"].items()},
+                      requested="Final charges, " + ", ".join(list(expected_answer)[2:]) if len(expected_answer) > 2 else "Final charges",
                       explanation=case["explanation"])
         state.inc("attempt_count")
         if is_correct:

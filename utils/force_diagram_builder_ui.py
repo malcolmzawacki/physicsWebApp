@@ -12,7 +12,7 @@ from utils.force_diagram_builder import (
 )
 from utils.force_diagram_match import CASE_BY_ID, SHORT_LABELS, ForceArrow, available_cases
 from utils.recognizing_forces import FORCE_LABELS, PRACTICE_SETS
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
 from utils.ui_state import State
 
@@ -56,6 +56,7 @@ def render_force_diagram_builder():
     attempt = state.get("attempt")
     case = CASE_BY_ID[attempt["case_id"]]
     qid = state.get("question_id")
+    question_loaded(state, qid)
     prompt, assumptions = separate_assumptions(case.prompt)
     question_title(case.scenario.title,
                    "Place each force where its arrow points. Select all that apply in each menu. Adding a force in a new position moves it from its old position.",
@@ -183,7 +184,8 @@ def render_force_diagram_builder():
         if submit_builder(attempt, arrows):
             result = attempt["checks"][-1]
             record_answer("Free-Body Diagram Builder", case.prompt + " Forces on: " + case.scenario.target,
-                          describe_builder(arrows), describe_builder(case.arrows), result["correct"], problem_type=case.scenario.context,
+                          describe_builder(arrows), describe_builder(case.arrows), result["correct"], state=state, problem_type=case.scenario.context,
+                          givens=case.scenario.title, requested=f"Forces on {case.scenario.target}",
                           explanation=case.explanation + " Any arrow lengths with the same required relationships are accepted.",
                           diagrams={label: "data:image/png;base64," + base64.b64encode(builder_image(a)).decode("ascii")
                                     for label, a in (("Your diagram", arrows), ("One valid diagram", case.arrows))})

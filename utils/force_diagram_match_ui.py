@@ -12,7 +12,7 @@ from utils.force_diagram_match import (
 )
 from utils.recognizing_forces import PRACTICE_SETS
 from utils.graph_cards import graph_cards, selected_index
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
 from utils.ui_state import State
 
@@ -59,6 +59,7 @@ def render_force_diagram_match():
     attempt = state.get("attempt")
     case = CASE_BY_ID[attempt["case_id"]]
     qid = state.get("question_id")
+    question_loaded(state, qid)
     prompt, assumptions = separate_assumptions(case.prompt)
     question_title(case.scenario.title,
                    "Arrow direction shows force direction. Compare opposing lengths along the same axis; no exact numerical ratios are implied.",
@@ -116,7 +117,8 @@ def render_force_diagram_match():
                                       "First try" if len(attempt["checks"]) == 1 else "Corrected after feedback")
             record_answer("Match the Free-Body Diagram", case.prompt + " Forces on: " + case.scenario.target,
                           describe_diagram(attempt["options"][selected]["arrows"]),
-                          describe_diagram(case.arrows), correct, problem_type=case.scenario.context, explanation=case.explanation,
+                          describe_diagram(case.arrows), correct, state=state, problem_type=case.scenario.context, explanation=case.explanation,
+                          givens=case.scenario.title, requested=f"Forces on {case.scenario.target}",
                           diagrams={label: "data:image/png;base64," + base64.b64encode(diagram_image(arrows)).decode("ascii")
                                     for label, arrows in (("Your diagram", attempt["options"][selected]["arrows"]),
                                                           ("Correct diagram", case.arrows))})

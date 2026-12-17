@@ -56,7 +56,8 @@ class VectorGenerator(BaseGenerator):
         """
         answer = [x, y]
         unit = ["Horizontal (x) component", "Vertical (y) component"]
-        return {"question": question, "answers": answer, "units": unit, "diagram_data": [x,y]}
+        return {"question": question, "answers": answer, "units": unit, "diagram_data": [x,y],
+                "extras": {"givens": {"Length": r, "Angle": f"{theta} {theta_str}"}}}
 
 
 
@@ -69,7 +70,8 @@ class VectorGenerator(BaseGenerator):
         """
         answer = [r, theta]
         unit = ["Magnitude", f"Angle ({theta_str}) "]
-        return {"question": question, "answers": answer, "units": unit, "diagram_data": [x,y]}
+        return {"question": question, "answers": answer, "units": unit, "diagram_data": [x,y],
+                "extras": {"givens": {"x": x, "y": y}}}
 
 
     def vector_sum(self) -> tuple:
@@ -87,7 +89,8 @@ class VectorGenerator(BaseGenerator):
         answer = [r, theta]
         unit = ["Magnitude", f"Angle ({theta_str})"]
         data = [[x1, y1, r1], [x2, y2, r2], [x_r, y_r, r]]
-        return {"question": question, "answers": answer, "units": unit, "diagram_data": data}
+        return {"question": question, "answers": answer, "units": unit, "diagram_data": data,
+                "extras": {"givens": {"A": [r1, f"{theta1} {theta_str1}"], "B": [r2, f"{theta2} {theta_str2}"]}}}
 
 
     def generate_diagram(

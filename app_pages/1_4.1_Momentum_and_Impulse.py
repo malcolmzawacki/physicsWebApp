@@ -1,4 +1,5 @@
 from utils.ui import interface
+from utils.worksheet_ui import worksheet_shortcut
 
 
 def momentum():
@@ -7,6 +8,7 @@ def momentum():
     prefix = "momentum"
     difficulties = ["Easy"]
     generator = MomentumGenerator()
+    worksheet_shortcut(title)
     metadata = generator.stored_metadata()
     ui = interface(prefix, title, generator, metadata, difficulties)
     ui.unified_smart_layout(setup_workspace=True)
@@ -17,6 +19,7 @@ def impulse():
     prefix = "impulse"
     difficulties = ["Easy","Medium","Hard"]
     generator = ImpulseGenerator()
+    worksheet_shortcut(title)
     metadata = generator.stored_metadata()
     
     ui = interface(prefix, title, generator, metadata, difficulties)
@@ -29,6 +32,7 @@ def collisions():
     prefix = "collisions"
     difficulties = ["Easy"]
     generator = CollisionGenerator()
+    worksheet_shortcut(title)
     metadata = generator.stored_metadata()
     ui = interface(prefix, title, generator, metadata, difficulties)
     ui.unified_smart_layout()

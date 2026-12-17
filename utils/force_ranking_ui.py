@@ -8,7 +8,7 @@ from utils.force_ranking import (
     COMPARISONS, MASS_PATTERNS, QUANTITIES, new_attempt, ranking_text,
     ranking_value, render_rank_diagram, submit_attempt,
 )
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
 from utils.ui_state import State
 
@@ -62,6 +62,7 @@ def render_force_ranking():
         start(settings)
     attempt=state.get("attempt")
     qid=state.get("question_id")
+    question_loaded(state, qid)
     cases=attempt["cases"]
     question_title("Rank the four cases",
                    "Use rank 1 for the greatest value. Equal values receive the same rank. Gaps between ranks are fine.",
@@ -108,7 +109,9 @@ def render_force_ranking():
             last=attempt["checks"][-1]
             record_answer("Net Force and Acceleration Ranking",f"Rank {quantity.lower()} by {comparison.lower()}, greatest to least.",
                           {letter:r for letter,r in zip("ABCD",ranks)},ranking_text(last["groups"]),last["correct"],
-                          problem_type=f"{quantity} / {comparison}",
+                          state=state, problem_type=f"{quantity} / {comparison}",
+                          givens={letter: {"kg": c.mass, "Push (N)": c.push, "Pull (N)": c.pull}
+                                  for letter, c in zip("ABCD", cases)}, requested=f"Rank {quantity.lower()}",
                           explanation="Compare net force first; divide by mass when ranking acceleration. Equal values must tie.",
                           diagrams=dict(zip("ABCD",images)))
             state.set("attempt",attempt)

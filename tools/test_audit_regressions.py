@@ -363,13 +363,13 @@ ui.unified_smart_layout()
                 case = app.session_state[prefix + "_case"]
                 self.assertEqual(case["problem_type"], kind)
                 self.assertTrue(any(e.label == "Organizing help" for e in app.expander))
-                fields = [i for i in app.text_input if "setup_input" not in i.key]
+                fields = [i for i in app.text_input if i.key.startswith(prefix + "_answer_")]
                 self.assertEqual([i.label for i in fields], [f"{label} ({case['unit']})" for label in case["answer_labels"]])
                 before = app.session_state[prefix + "_attempt_count"]
                 next(b for b in app.button if b.label == "Check Answer").click().run()
                 self.assertEqual(app.session_state[prefix + "_attempt_count"], before)
                 self.assertFalse(app.session_state[prefix + "_submitted"])
-                fields = [i for i in app.text_input if "setup_input" not in i.key]
+                fields = [i for i in app.text_input if i.key.startswith(prefix + "_answer_")]
                 fields[0].set_value(str(case["answers"][0]))
                 fields[1].set_value("inf")
                 next(b for b in app.button if b.label == "Check Answer").click().run()
@@ -384,7 +384,7 @@ ui.unified_smart_layout()
                 next(b for b in app.button if b.label == "Check Answer").click().run()
                 self.assertEqual(app.session_state[prefix + "_last_result"]["field_results"], expected_results)
                 self.assertTrue(app.error)
-                self.assertTrue(all(i.disabled for i in app.text_input if "setup_input" not in i.key))
+                self.assertTrue(all(i.disabled for i in app.text_input if i.key.startswith(prefix + "_answer_")))
                 self.assertFalse(any(c.label == "Cancel Next Question" for c in app.checkbox))
                 self.assertTrue(any(i.value == case["explanation"] for i in app.info))
                 app.run()
@@ -393,7 +393,7 @@ ui.unified_smart_layout()
                 qid = app.session_state[prefix + "_question_number"]
                 app.session_state[f"{prefix}_cancel_next_{qid}"] = True
                 case = app.session_state[prefix + "_case"]
-                fields = [i for i in app.text_input if "setup_input" not in i.key]
+                fields = [i for i in app.text_input if i.key.startswith(prefix + "_answer_")]
                 self.assertTrue(all(not i.value for i in fields))
                 for field, answer in zip(fields, case["answers"]):
                     field.set_value(str(round(answer, 2)))
@@ -419,7 +419,7 @@ ui.unified_smart_layout()
             app.selectbox(key=prefix + "_difficulty_select").select(difficulty).run()
             qid = app.session_state[prefix + "_question_number"]
             app.session_state[f"{prefix}_cancel_next_{qid}"] = True
-            next(i for i in app.text_input if "setup_input" not in i.key).set_value(str(app.session_state[prefix + "_case"]["answer"]))
+            next(i for i in app.text_input if i.key.startswith(prefix + "_answer_")).set_value(str(app.session_state[prefix + "_case"]["answer"]))
             next(b for b in app.button if b.label == "Check Answer").click().run()
             self.assertFalse(app.exception)
             self.assertTrue(app.success)
@@ -444,11 +444,11 @@ ui.unified_smart_layout()
             self.assertFalse(any(b.label in ("New Circuit", "Next Circuit") for b in app.button))
             self.assertTrue(any(e.label == "Your Performance" for e in app.expander))
             qid = app.session_state[prefix + "_question_number"]
-            next(i for i in app.text_input if "setup_input" not in i.key).set_value("inf")
+            next(i for i in app.text_input if i.key.startswith(prefix + "_answer_")).set_value("inf")
             next(b for b in app.button if b.label == "Check Answer").click().run()
             self.assertEqual(app.session_state[prefix + "_attempt_count"], 0)
             app.session_state[f"{prefix}_cancel_next_{qid}"] = True
-            next(i for i in app.text_input if "setup_input" not in i.key).set_value(str(app.session_state[prefix + "_case"]["answer"]))
+            next(i for i in app.text_input if i.key.startswith(prefix + "_answer_")).set_value(str(app.session_state[prefix + "_case"]["answer"]))
             next(b for b in app.button if b.label == "Check Answer").click().run()
             app.run()
             self.assertEqual(app.session_state[prefix + "_attempt_count"], 1)
@@ -468,7 +468,7 @@ ui.unified_smart_layout()
             app.run()
             self.assertFalse(any(e.label == "View calculation" for e in app.expander))
             qid += 1
-            next(i for i in app.text_input if "setup_input" not in i.key).set_value("-1")
+            next(i for i in app.text_input if i.key.startswith(prefix + "_answer_")).set_value("-1")
             next(b for b in app.button if b.label == "Check Answer").click().run()
             from utils.word_lists import error_messages
             self.assertIn(app.session_state[prefix + "_last_result"]["message"], error_messages)

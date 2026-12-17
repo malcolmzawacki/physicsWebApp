@@ -18,6 +18,8 @@ class Board:
     cards: tuple[tuple[str, str], ...]
     questions: tuple[Question, ...]
     force_profile: tuple[tuple[int, int], ...] = ()
+    givens: dict | None = None
+    targets: tuple[str, ...] = ()
 
 
 RANKS = ("1", "2", "3")
@@ -55,7 +57,9 @@ def momentum_board(objects, change):
     return Board(cards, (*ranking, Question(
         "What is the direction of cart A’s momentum?", DIRECTIONS, direction,
         direction_feedback
-    ), change))
+    ), change), givens={letter: {"kg": m, "m/s": v} for letter, (m, v) in zip("ABC", objects)},
+        targets=("Rank A", "Rank B", "Rank C", "A momentum direction",
+                 "B |p| at half speed" if change == HALF_SPEED else "B |p| at double mass"))
 
 
 DOUBLE_MASS = Question(
@@ -147,4 +151,7 @@ def collision_board(a, b):
         Question("Which has the greater average net force magnitude?", COMPARISONS, compare(forces),
                  "Divide impulse magnitude by duration in seconds. "
                  f"Case A: {force_text(forces[0])}. Case B: {force_text(forces[1])}."),
-    ))
+    ), givens={letter: {"kg": m, "Before (m/s)": vi, "After (m/s)": vf,
+                        "Duration (s)": float(t) if t is not None else None}
+               for letter, (m, vi, vf, t) in zip("AB", (a, b))},
+        targets=("Greater |Δp|", "Greater |impulse|", "Greater |average force|"))

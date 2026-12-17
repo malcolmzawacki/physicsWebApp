@@ -141,7 +141,7 @@ def main():
             qid = app.session_state[prefix + "_question_id"]
             if submit_wrong:
                 for field in app.text_input:
-                    if "setup_input" not in field.key and "force_plan" not in field.key:
+                    if field.key.startswith(prefix + "_input_"):
                         field.set_value("-12345")
                 next(b for b in app.main.button if b.label == "Submit").click().run()
                 assert not app.exception and app.error

@@ -5,7 +5,7 @@ import streamlit as st
 
 from utils.activity_flow import next_question_countdown
 from utils.force_activity_ui import question_title
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 from utils.recognizing_forces import (
     FORCE_LABELS, PRACTICE_SETS, SCENARIO_BY_ID, available_scenarios,
     new_attempt, submit_attempt,
@@ -52,6 +52,7 @@ def render_recognizing_forces():
     attempt = state.get("attempt")
     scenario = SCENARIO_BY_ID[attempt["scenario_id"]]
     question_id = state.get("question_id")
+    question_loaded(state, question_id)
     # Clean up before rendering widgets, never after their form was instantiated.
     for key in list(st.session_state):
         if key.startswith(state.key("answer_")) and not key.startswith(state.key(f"answer_{question_id}_")):
@@ -102,7 +103,8 @@ def render_recognizing_forces():
             record_answer("Recognizing Forces", scenario.situation + " Forces on: " + scenario.target,
                           [FORCE_LABELS[force] for force in selected] or "No forces",
                           [FORCE_LABELS[force] for force in scenario.forces] or "No forces",
-                          attempt["last_result"]["correct"], problem_type=scenario.context,
+                          attempt["last_result"]["correct"], state=state, problem_type=scenario.context,
+                          givens=scenario.title, requested=f"Forces on {scenario.target}",
                           explanation=" ".join(text for _, text in scenario.interactions))
         state.set("attempt", attempt)
         st.rerun()

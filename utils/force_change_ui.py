@@ -11,7 +11,7 @@ from utils.force_change import (
 )
 from utils.force_motion_match_ui import data_url
 from utils.graph_cards import graph_cards, selected_indices
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
 from utils.ui_state import State
 
@@ -54,6 +54,7 @@ def render_force_change():
     attempt = state.get("attempt")
     case = CASE_BY_ID[attempt["case_id"]]
     qid = state.get("question_id")
+    question_loaded(state, qid)
     reference, question = st.columns([1, 4])
     with reference, st.container(key="force_activity_reference"):
         st.markdown("**Before the change**")
@@ -98,7 +99,9 @@ def render_force_change():
         elif submit_attempt(attempt):
             record_answer("Change of State", case.motion + " " + case.request,
                           [descriptions[i] for i in attempt["selection"]], [descriptions[i] for i in expected],
-                          attempt["completed"], problem_type=case.category, explanation=explanation(case),
+                          attempt["completed"], state=state, problem_type=case.category, explanation=explanation(case),
+                          givens={"Push (N)": case.initial.push * 10, "Pull (N)": case.initial.pull * 10},
+                          requested=case.title,
                           diagrams={"Before": data_url(change_image(case.initial)),
                                     **{f"Change {letter}": image for letter, image in zip(letters, images)}})
             state.set("attempt", attempt)

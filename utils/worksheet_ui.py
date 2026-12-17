@@ -15,6 +15,9 @@ from utils.generators.forces.center_of_mass_generator import CenterOfMassGenerat
 from utils.generators.forces.tension_generator import TensionGenerator
 from utils.generators.forces.atwood_generator import AtwoodGenerator
 from utils.generators.forces.incline_generator import InclineGenerator
+from utils.generators.momentum_generators.collision_generator import CollisionGenerator
+from utils.generators.momentum_generators.impulse_generator import ImpulseGenerator
+from utils.generators.momentum_generators.momentum import MomentumGenerator
 from utils.solve_for import MIXED, target_options
 from xtrct_docs.document_creator import create_doc
 from xtrct_docs.payload_adapter import DocumentGenerator
@@ -24,7 +27,7 @@ from xtrct_docs.motion_graph_adapter import WorksheetMotionGraphs
 from xtrct_docs.matching_graph_adapter import WorksheetMatchingGraphs
 from xtrct_docs.momentum_activity_adapter import (
     WorksheetCollisionComparisons, WorksheetForceTimeGraphs, WorksheetImpulseTable,
-    WorksheetMomentumComparisons, WorksheetStickingLedger,
+    WorksheetMomentumComparisons, WorksheetStickingLedger, prepare_impulse_question,
 )
 
 from xtrct_docs.dynamics_activity_adapter import (
@@ -60,12 +63,14 @@ MOMENTUM_ACTIVITIES = {
     "Impulse and Momentum Change Table": WorksheetImpulseTable,
     "Hit and Stick Momentum Ledger": WorksheetStickingLedger,
     "Impulse from Force-Time Graphs": WorksheetForceTimeGraphs,
+    "Momentum": MomentumGenerator, "Impulse": ImpulseGenerator, "Collisions": CollisionGenerator,
 }
 ACTIVITIES.update(MOMENTUM_ACTIVITIES)
 UNIT_ACTIVITIES = {"Kinematics": KINEMATICS_ACTIVITIES, "Forces": tuple(FORCES_ACTIVITIES),
                    "Momentum": tuple(MOMENTUM_ACTIVITIES)}
 ACTIVITY_LEVELS = {name: "advanced" for name in ("Relative Motion", "Center of Mass", "Tension", "Atwood Machines", "Inclined Planes")}
-WORKSHEET_DIFFICULTIES = {"Atwood Machines": ("Medium",), "Inclined Planes": ("Medium",)}
+WORKSHEET_DIFFICULTIES = {"Momentum": ("Easy",), "Collisions": ("Easy",),
+                          "Atwood Machines": ("Medium",), "Inclined Planes": ("Medium",)}
 
 
 def activity_difficulties(activity):
@@ -122,9 +127,15 @@ def generate_sections(requests):
         heading = f"{activity}: {kind} - {difficulty}"
         if getattr(generator, "FIXED_DIFFICULTY", None) or getattr(generator, "WORKSHEET_NOTE", None) or difficulty == "Standard":
             heading = f"{activity}: {kind}"
+        if activity in MOMENTUM_ACTIVITIES and activity == kind:
+            heading = f"{activity} - {difficulty}"
         if target != MIXED:
             heading += f" - {labels[target]}"
         generated = DocumentGenerator(generator).section(heading, kind, difficulty, target, count=count, gap=0)()
+        if activity == "Impulse":
+            for section in generated:
+                for problem in section["problems"]:
+                    prepare_impulse_question(problem)
         if activity in TEXT_ONLY_ADAPTERS:
             for section in generated:
                 for problem in section["problems"]:
@@ -233,7 +244,9 @@ def _section_controls(prefix, unit="Kinematics", remove_key=None):
     diagrams = False
     if activity in ("Tension", "Atwood Machines"):
         diagrams = options[1].checkbox("Include compact diagrams", key=prefix + "diagrams")
-    elif activity in ("Types of Motion Graphs", "Matching Motion Graphs", "Impulse from Force-Time Graphs") or activity in CONCEPTUAL_FORCES and activity != "Recognizing Forces":
+    elif (kind == "Change in Momentum (Multiple Choice)"
+          or activity in ("Types of Motion Graphs", "Matching Motion Graphs", "Impulse from Force-Time Graphs")
+          or activity in CONCEPTUAL_FORCES and activity != "Recognizing Forces"):
         options[1].caption("Required diagrams included.")
     organizing = options[2].checkbox("Include organizing help", key=prefix + "organizing_help",
                                       help="Prints blank quantity and planning fields. Activities without a dedicated organizer use a general knowns / find / plan grid.")
@@ -311,14 +324,15 @@ def render_unit_worksheet(unit):
         generate_column, download_column = st.columns(2)
         if generate_column.button(action, key=prefix + "generate", type="primary", disabled=(not available and not AUTHOR_MODE) or over_limit):
             st.session_state.pop(prefix + "result", None)
-            started = time.perf_counter()
+            if AUTHOR_MODE:
+                started = time.perf_counter()
             progress = st.empty()
             progress.info("Preparing your worksheet…")
             with st.spinner("Working…"):
                 try:
                     sections = previous["sections"] if layout_changed else generate_sections(requests)
                     document = render_document(sections, "Standard", answers, title=f"{unit} Practice", section_layouts=layouts)
-                    timings = {"document": time.perf_counter() - started}
+                    timings = {"document": time.perf_counter() - started} if AUTHOR_MODE else None
                     result = {"settings": settings, "sections": sections, "docx": document, "pdf": None, "error": None, "timings": timings}
                     st.session_state[prefix + "result"] = result
                     if available:
@@ -331,7 +345,6 @@ def render_unit_worksheet(unit):
                     st.error("We couldn't create this worksheet. Please try again.")
                 finally:
                     progress.empty()
-                    logging.getLogger(__name__).warning("worksheet generation elapsed_seconds=%.3f", time.perf_counter() - started)
         result = st.session_state.get(prefix + "result")
         if not result:
             return
@@ -351,7 +364,7 @@ def render_unit_worksheet(unit):
                     with st.spinner("Preparing PDF…"):
                         progress = st.empty()
                         try:
-                            result["pdf"] = docx_to_pdf(result["docx"], on_stage=progress.info, timings=result.setdefault("timings", {}))
+                            result["pdf"] = docx_to_pdf(result["docx"], on_stage=progress.info, timings=result.get("timings"))
                         finally:
                             progress.empty()
                     result["error"] = None
@@ -365,13 +378,15 @@ def render_unit_worksheet(unit):
             try:
                 if "summary" not in result:
                     with st.spinner("Preparing your preview…"):
-                        preview_started = time.perf_counter()
+                        timings = result.get("timings")
+                        if timings is not None:
+                            preview_started = time.perf_counter()
                         result["summary"] = page_summary(result["pdf"])
                         result["preview_png"] = render_page(result["pdf"], 0)
                         result["preview_page"] = 0
-                        result.setdefault("timings", {})["preview"] = time.perf_counter() - preview_started
-                        result["timings"]["total"] = sum(result["timings"].get(stage, 0) for stage in ("document", "wait", "conversion", "preview"))
-                        logging.getLogger(__name__).warning("worksheet timings %s", result["timings"])
+                        if timings is not None:
+                            timings["preview"] = time.perf_counter() - preview_started
+                            timings["total"] = sum(timings.values())
                 summary = result["summary"]
                 st.write(f"**{count} questions · {summary['total']} total pages**")
                 st.caption(f"Question pages: {summary['questions']} · Answer-key pages: {summary['answers']}")

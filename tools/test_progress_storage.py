@@ -1,5 +1,6 @@
 """Restore, merge, reset and serialization checks independent of browser timing."""
 from copy import deepcopy
+from datetime import datetime
 from pathlib import Path
 import sys
 import unittest
@@ -22,6 +23,15 @@ def snapshot():
 
 
 class StorageTests(unittest.TestCase):
+    def test_reset_tracks_eastern_wall_time_through_dst(self):
+        for start, end in [("2026-03-07T10:00:00+00:00", "2026-03-08T09:00:00+00:00"),
+                           ("2026-10-31T09:00:00+00:00", "2026-11-01T10:00:00+00:00")]:
+            window = storage.progress_window(datetime.fromisoformat(start))
+            self.assertEqual(window["start"], datetime.fromisoformat(start).timestamp() * 1000)
+            self.assertEqual(window["end"], datetime.fromisoformat(end).timestamp() * 1000)
+            self.assertEqual(window["date"], start[:10])
+            self.assertEqual(storage.progress_window(datetime.fromisoformat(end))["start"], window["end"])
+
     def setUp(self):
         self.state = {}
         self.context = patch.object(storage.st, "session_state", self.state)
@@ -50,10 +60,12 @@ class StorageTests(unittest.TestCase):
 
     def test_unit_and_timestamp_round_trip_without_requiring_legacy_fields(self):
         saved = snapshot()
-        saved["history"].append({**row("timed"), "Unit": "Kinematics", "Checked at": "2026-10-22T14:35:00+00:00"})
+        saved["history"].append({**row("timed"), "Unit": "Kinematics", "Question ID": "q1",
+                                 "Started at": "2026-10-22T14:34:30+00:00", "Checked at": "2026-10-22T14:35:00+00:00"})
         self.assertTrue(storage.accept_snapshot(saved))
         self.assertEqual(storage.history_for_storage(), saved["history"])
-        for field, bad in [("Unit", []), ("Checked at", None), ("Checked at", "not a date"),
+        for field, bad in [("Question ID", []), ("Started at", "2026-10-22T14:34:30"), ("Started at", 5),
+                           ("Unit", []), ("Checked at", None), ("Checked at", "not a date"),
                            ("Checked at", "2026-10-22T14:35:00")]:
             invalid = deepcopy(saved)
             invalid["history"][1][field] = bad
@@ -80,6 +92,18 @@ class StorageTests(unittest.TestCase):
         self.assertTrue(storage.accept_snapshot(expired))
         self.assertEqual(self.state[storage.HISTORY_KEY], [])
         self.assertEqual(self.state[storage.CODE_KEY], saved["code"])
+
+    def test_answer_checked_during_rollover_poll_survives_but_manual_clear_wins(self):
+        start = int(datetime.fromisoformat("2026-10-23T09:00:00+00:00").timestamp() * 1000)
+        storage.accept_snapshot({**snapshot(), "expires_at": start})
+        answer = {**row("new"), "Checked at": "2026-10-23T09:00:00+00:00", "Date": "2026-10-23"}
+        self.state[storage.HISTORY_KEY].append(answer)
+        reset = {**snapshot(), "generation": "morning", "starts_at": start,
+                 "expires_at": start + 86400000, "history": []}
+        storage.accept_snapshot(reset)
+        self.assertEqual(self.state[storage.HISTORY_KEY], [answer])
+        storage.accept_snapshot({**reset, "generation": "manual"})
+        self.assertEqual(self.state[storage.HISTORY_KEY], [])
 
     def test_numpy_values_serialize_and_ids_stay_stable(self):
         import numpy as np

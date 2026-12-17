@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 from utils.activity_flow import next_question_countdown
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 
 import streamlit as st
 
@@ -51,6 +51,7 @@ def render() -> None:
     state.ensure("last_result", None)
 
     case = state.get("case")
+    question_loaded(state, state.get("question_number"))
     left_key = case["left_key"]
     right_key = case["right_key"]
     left = get_material(left_key)
@@ -95,7 +96,8 @@ def render() -> None:
                       f"When {left.label} is rubbed with {right.label}, which becomes positive and which becomes negative?",
                       {"Positive": positive_choice, "Negative": negative_choice},
                       {"Positive": expected_positive, "Negative": expected_negative}, is_correct,
-                      difficulty=difficulty, problem_type="Comparison Practice",
+                      state=state, difficulty=difficulty, problem_type="Comparison Practice",
+                      givens=[left.label, right.label], requested="Charge signs",
                       explanation=outcome["summary"] + " " + outcome["electron_flow"])
         state.inc("attempt_count")
         if is_correct:

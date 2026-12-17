@@ -12,7 +12,7 @@ from utils.word_lists import random_correct_message, random_error_message
 from utils.ui_state import State
 from utils.ui_components import (render_header, build_performance_table, performance_expander, draw_answer_inputs, render_button_options, render_dropdown_options, render_hints, init_performance, record_performance, show_equations_expander)
 from utils.problem_payload import payload_from_dict, ProblemPayload, ProblemPayloadError
-from utils.session_progress import record_answer, format_answers
+from utils.session_progress import question_loaded, record_answer, format_answers, payload_givens
 
 
 class Interface:
@@ -261,6 +261,7 @@ class Interface:
             or target != self.state.get("generated_solve_for")
         ):
             self.generate_question_once(selected_problem_type, difficulty)
+        question_loaded(self.state, self.state.get("question_id"))
 
         if equations:
             equation_controls(
@@ -311,21 +312,21 @@ class Interface:
             self.debug_panel()
         self.footer_dict()
 
-    def new_question_dict(self, problem_type: str, difficulty: str) -> None:
-        """Expose a manual new-question button that respects the current selections."""
-        if st.button("New Question", key=f"{self.prefix}_new_question"):
-            self.generate_question_once(problem_type, difficulty)
+    def new_question_dict(self) -> None:
+        """Invalidate before rendering so old form fields cannot outlive the question."""
+        st.button("New Question", key=f"{self.prefix}_new_question",
+                  on_click=self.state.pop, args=("current_question",))
 
     def footer_dict(self) -> None:
         """Render the footer controls for generating new questions and showing performance."""
         if getattr(self, "new_question_in_sidebar", False):
             with st.sidebar:
-                self.new_question_dict(self.state.get("problem_type"), self.state.get("difficulty"))
+                self.new_question_dict()
             self.performance_dropdown()
             return
         col1, col2 = st.columns([1, 4], vertical_alignment="center")
         with col1:
-            self.new_question_dict(self.state.get("problem_type"), self.state.get("difficulty"))
+            self.new_question_dict()
         with col2:
             self.performance_dropdown()
 
@@ -420,10 +421,13 @@ class Interface:
         difficulty, problem_type = self.state.get("difficulty"), self.state.get("problem_type")
         self.update_performance(problem_type, difficulty, correct)
         self.state.set("submitted_answers", format_answers(user_answers, self.state.get("units", [])))
+        payload = self.state.get("payload")
         record_answer(self.title, self.state.get("current_question"),
                       format_answers(user_answers, self.state.get("units", [])),
                       format_answers(expected, self.state.get("units", [])), correct,
-                      difficulty=difficulty, problem_type=problem_type, explanation=self.state.get("explanation") or "",
+                      state=self.state, difficulty=difficulty, problem_type=problem_type, explanation=self.state.get("explanation") or "",
+                      givens=payload_givens(payload), requested=payload.extras.get("requested", payload.units),
+                      answer_values=[user_answers, expected],
                       equations=self.state.get("solution_equations"))
         self.state.set("submitted", True)
         self.state.set("last_result", correct)

@@ -1,15 +1,18 @@
-"""Existing answer history, mirrored to browser storage for a fixed 24 hours.
+"""Answer history, mirrored to browser storage until 5 a.m. Eastern.
 
 Practice preferences and activity state remain scoped to the live connection.
 """
 from copy import deepcopy
 import base64
+import re
 import secrets
+import uuid
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 import streamlit as st
 from utils.progress_clipboard import render_copy_table
+from utils.quantities import PROFILES, QUANTITIES
 
 AUTO_LOAD_KEY = "practice_auto_load"
 HISTORY_KEY = "practice_answer_history"
@@ -60,7 +63,53 @@ def activity_summary(history):
     return list(summary.values())
 
 
-def record_answer(activity, question, submitted, expected, correct, *,
+def question_loaded(state, number):
+    """Start once on first display, even if the same prompt is drawn twice."""
+    current = state.get("progress_question")
+    if not current or current["number"] != number:
+        state.set("progress_question", {
+            "number": number, "id": uuid.uuid4().hex,
+            "start": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        })
+
+
+def payload_givens(payload):
+    """Only use student-facing facts. Plans also contain worked steps and answers."""
+    extras = payload.extras
+    if "givens" in extras:
+        return extras["givens"]
+    if "setup" in extras:
+        setup = extras["setup"]
+        roles = PROFILES[setup["profile"]]
+        return {f"{roles[k].name} ({QUANTITIES[roles[k].quantity].unit})": field["value"]
+                for k, field in setup["fields"].items() if field["status"] in ("given", "implied")}
+    if "force_plan" in extras:
+        return extras["force_plan"]["given"]
+    if "projectile_plan" in extras:
+        return {f["label"]: f["value"] for f in extras["projectile_plan"]["fields"]}
+    if "energy_plan" in extras:
+        return {f["label"]: f["value"] for group in extras["energy_plan"]["groups"] for f in group["fields"]}
+    if "graph_type" in extras:
+        return {"Graph": extras["graph_type"]}
+    arithmetic = re.fullmatch(r"(\d+) [X÷+-] (\d+)", str(payload.question))
+    if arithmetic:
+        return list(map(int, arithmetic.groups()))
+    diagram = payload.diagram_data
+    if isinstance(diagram, dict) and "before_value" in diagram:
+        unit = "Ns" if diagram["label_type"] == "momentum" else "m/s"
+        return {"Mass (kg)": diagram["mass"], f"Before ({unit})": diagram["before_value"],
+                f"After ({unit})": diagram["after_value"]}
+    # Older generators only expose prose. Keep measurements in display order,
+    # never arbitrary sentences or an entire diagram's internal solution data.
+    return re.findall(
+        r"(?<![\w.])[+−-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\s*"
+        r"(?:m/s(?:\^2|²)?|km/h|N/m|kg|km|cm|mm|ms|Hz|dB|Ns|N|J|W|V|A|Ω|ohms?|"
+        r"seconds?|minutes?|hours?|meters?|degrees?|m|s|g|°)(?!\w)"
+        r"(?: (?:left|right|north|south|east|west|upward|downward))?",
+        str(payload.question), re.IGNORECASE)
+
+
+def record_answer(activity, question, submitted, expected, correct, *, state=None, givens=None, requested=None, answer_values=None,
                   difficulty="", explanation="", equations=None, diagrams=None, problem_type="", unit=""):
     """Snapshot one valid answer check, called only in submission handlers."""
     session_code()
@@ -68,7 +117,13 @@ def record_answer(activity, question, submitted, expected, correct, *,
     section = unit or st.session_state.get("router_section", "")
     section = section.strip("⚡") if section and section != "root" else "Unspecified"
     history = st.session_state.setdefault(HISTORY_KEY, [])
+    current = state.get("progress_question") if state is not None else None
     history.append(deepcopy({
+        "_record_id": uuid.uuid4().hex,
+        **({"Question ID": current["id"], "Started at": current["start"]} if current else {}),
+        **({"Givens": givens} if givens else {}),
+        **({"Requested": requested} if requested else {}),
+        **({"Answer values": answer_values} if answer_values else {}),
         "Date": progress_date(now).isoformat(),
         "Checked at": now.isoformat(timespec="seconds"), "Unit": section,
         "Activity": activity, "Question": question, "Your answer": submitted,
@@ -89,7 +144,7 @@ def render_session_controls():
     """Render once in the shared sidebar, on every route."""
     st.checkbox("Automatically load next question", value=True, key=AUTO_LOAD_KEY,
                 help="After a correct answer, load the next question automatically. Turn off to review at your own pace.")
-    st.caption("Progress is saved on this browser for a fixed 24 hours. Your code stays until you delete it. Settings reset on refresh.")
+    st.caption("Saved progress resets daily at 5 a.m. Eastern. Your code stays until you delete it. Settings reset on refresh.")
 
 
 def render_session_progress():
@@ -117,9 +172,9 @@ def render_session_progress():
     st.write(f"{len(history)} answers checked · {correct} correct · {len(history) - correct} incorrect")
     if view == "Summary":
         rows = activity_summary(history)
-        render_copy_table(rows, session_code())
+        render_copy_table(history, session_code())
         st.table(rows)
-        st.caption("Selected date only · Date/time is the latest check in each row, in New York time. Older records show their date only. Checks include retries.")
+        st.caption("Selected date only · Date/time is the latest check in each row, in New York time. Copy table includes givens, requested values, answers and times for each check, including retries.")
         return
     render_answer_review(history)
 

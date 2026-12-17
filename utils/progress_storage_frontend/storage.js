@@ -1,11 +1,12 @@
 // Component-v1 protocol, entirely local: no external scripts or network storage.
 const KEY = 'physics-practice.progress.v1';
 const CODE_KEY = 'physics-practice.code.v1';
-const TTL = 24 * 60 * 60 * 1000;
 const statusElement = document.getElementById('status');
 const clearButton = document.getElementById('clear');
+const codeButton = document.getElementById('delete-code');
+const cancelButton = document.getElementById('cancel');
+const warning = document.getElementById('warning');
 let args = null, queue = Promise.resolve(), lastSent = '', volatileSnapshot = null;
-let confirmation = false;
 function send(type, fields) {
   window.parent.postMessage({isStreamlitMessage:true, type, ...fields}, '*');
 }
@@ -22,7 +23,7 @@ function newCode() {
 }
 function fresh(code = newCode()) {
   return {version:1, generation:crypto.randomUUID(), code,
-          expires_at:Date.now() + TTL, history:[]};
+          expires_at:args.progress_window.end, history:[]};
 }
 function identity(legacyCode) {
   const stored = localStorage.getItem(CODE_KEY);
@@ -36,15 +37,16 @@ function valid(value) {
   return value && value.version === 1 && typeof value.generation === 'string' &&
     value.generation.length > 0 &&
     /^\d{4}(-\d{4}){3}$/.test(value.code) && Number.isFinite(value.expires_at) &&
-    value.expires_at <= Date.now() + TTL + 60000 && Array.isArray(value.history) &&
+    Array.isArray(value.history) &&
     new Set(value.history.map(row => row?._record_id)).size === value.history.length &&
     value.history.every(row => row && typeof row._record_id === 'string' && row._record_id.length > 0 &&
       typeof row.Activity === 'string' && ['Correct','Incorrect'].includes(row.Result) &&
       (!Object.hasOwn(row, 'Problem type') || typeof row['Problem type'] === 'string') &&
       (!Object.hasOwn(row, 'Unit') || typeof row.Unit === 'string') &&
-      (!Object.hasOwn(row, 'Checked at') || (typeof row['Checked at'] === 'string' &&
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/.test(row['Checked at']) &&
-        Number.isFinite(Date.parse(row['Checked at'])))) &&
+      (!Object.hasOwn(row, 'Question ID') || (typeof row['Question ID'] === 'string' && row['Question ID'].length > 0)) &&
+      ['Started at', 'Checked at'].every(field => !Object.hasOwn(row, field) || (typeof row[field] === 'string' &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/.test(row[field]) &&
+        Number.isFinite(Date.parse(row[field])))) &&
       typeof row.Date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.Date) &&
       typeof row.Difficulty === 'string' && typeof row.Explanation === 'string' &&
       ['Question', 'Your answer', 'Correct answer'].every(key => Object.hasOwn(row, key)) &&
@@ -53,16 +55,33 @@ function valid(value) {
       Object.values(row.Diagrams).every(image => typeof image === 'string' &&
         /^data:image\/png;base64,[A-Za-z0-9+/]*={0,2}$/.test(image)));
 }
+function inWindow(row) {
+  const {start, end} = args.progress_window;
+  const checked = Date.parse(row['Checked at']);
+  return checked >= start && checked < end;
+}
 function read() {
   const raw = localStorage.getItem(KEY);
   let value = null;
   try {
     value = JSON.parse(raw);
-  } catch (_) { /* Invalid/expired data is deleted before it can be restored. */ }
+  } catch (_) { /* Replace unreadable progress without losing the separate code. */ }
   const code = identity(value?.code);
-  if (valid(value) && value.code === code && value.expires_at > Date.now()) return value;
-  if (raw !== null) localStorage.removeItem(KEY);
-  return fresh(code);
+  if (!valid(value)) return fresh(code);
+  value.code = code;
+  const period = args.progress_window;
+  if (value.expires_at <= period.start) return fresh(code);
+  if (value.starts_at !== period.start || value.expires_at !== period.end) {
+    // A sleeping tab may receive a storage event before its next server poll.
+    // Never move another tab's newer school day backwards.
+    if (value.starts_at >= period.end) return null;
+    // Migrate rolling deadlines without dropping work already done today.
+    value.history = value.history.filter(row => row['Checked at'] ? inWindow(row) :
+      row.Date >= period.date && value.expires_at > Date.now());
+    value.expires_at = period.end;
+    value.generation = crypto.randomUUID();
+  }
+  return value;
 }
 function publish(snapshot, saved) {
   // The server already owns its locally checked answers. Upload only records
@@ -78,27 +97,34 @@ function publish(snapshot, saved) {
     send('streamlit:setComponentValue', {value, dataType:'json'});
   }
   statusElement.textContent = saved
-    ? `Progress saved on this browser until ${new Date(snapshot.expires_at).toLocaleString('en-US', {timeZone:'America/New_York', timeZoneName:'short'})}. Visits do not extend this time. Your code stays until you delete it. Settings remain session-only.`
+    ? `Progress saved on this browser until ${new Date(snapshot.expires_at).toLocaleString('en-US', {timeZone:'America/New_York', timeZoneName:'short'})}.`
     : 'Progress and code are not being saved in this browser. They remain available in this open session. Browser storage may be blocked or full.';
   resize();
 }
-async function synchronize(clear = false) {
+async function synchronize(action) {
   if (!args) return;
   // Serialize read/merge/write across tabs. Chromium supports Web Locks.
   const update = () => {
     let snapshot, saved = true;
     try {
-      if (clear) {
-        localStorage.removeItem(KEY);
-        localStorage.removeItem(CODE_KEY);
-      }
       snapshot = read();
     }
     catch (_) { saved = false; snapshot = volatileSnapshot || (args.snapshot ? {...args.snapshot, history:[]} : fresh()); }
-    if (snapshot.expires_at <= Date.now()) snapshot = fresh(snapshot.code);
-    if (!clear && (!args.snapshot || args.snapshot.generation === snapshot.generation)) {
+    if (!snapshot) return;
+    const period = args.progress_window;
+    if (action === 'clear' || snapshot.expires_at <= period.start) snapshot = fresh(snapshot.code);
+    snapshot.starts_at = period.start;
+    if (action === 'code') {
+      snapshot.code = newCode();
+      try { localStorage.setItem(CODE_KEY, snapshot.code); }
+      catch (_) { saved = false; }
+    }
+    const same = !args.snapshot || args.snapshot.generation === snapshot.generation;
+    const rollover = args.snapshot && args.snapshot.expires_at <= period.start;
+    if (action !== 'clear' && (same || rollover)) {
       const ids = new Set(snapshot.history.map(row => row._record_id));
       for (const row of args.history || []) {
+        if (!same && !inWindow(row)) continue;
         if (!ids.has(row._record_id)) { snapshot.history.push(row); ids.add(row._record_id); }
       }
     }
@@ -113,8 +139,8 @@ async function synchronize(clear = false) {
   if (navigator.locks) await navigator.locks.request(KEY, update);
   else update();
 }
-function schedule(clear = false) {
-  queue = queue.then(() => synchronize(clear)).catch(() => {
+function schedule(action) {
+  queue = queue.then(() => synchronize(action)).catch(() => {
     statusElement.textContent = 'Browser saving is unavailable. This session still works.';
     resize();
   });
@@ -129,16 +155,25 @@ window.addEventListener('message', event => {
 window.addEventListener('storage', event => {
   if (event.key === KEY || event.key === CODE_KEY || event.key === null) schedule();
 });
-clearButton.addEventListener('click', () => {
-  if (!confirmation) {
-    confirmation = true;
-    clearButton.textContent = 'Confirm: delete all saved answers, diagrams, stars and code';
-    resize();
-    return;
-  }
-  confirmation = false;
-  clearButton.textContent = 'Delete saved progress and code';
-  schedule(true);
-});
+function confirmAction(action) {
+  clearButton.hidden = action === 'code';
+  codeButton.hidden = action === 'clear';
+  cancelButton.hidden = !action;
+  warning.hidden = !action;
+  warning.textContent = action === 'code'
+    ? 'Your old code cannot be recovered. Saved progress will appear under a new code.'
+    : 'This removes saved answers, diagrams and stars. Your code will stay the same.';
+  clearButton.textContent = action === 'clear' ? 'Yes, clear progress' : 'Clear progress';
+  codeButton.textContent = action === 'code' ? 'Yes, replace code' : 'Delete code';
+  resize();
+}
+function choose(action) {
+  if (cancelButton.hidden) return confirmAction(action);
+  confirmAction(null);
+  schedule(action);
+}
+clearButton.addEventListener('click', () => choose('clear'));
+codeButton.addEventListener('click', () => choose('code'));
+cancelButton.addEventListener('click', () => confirmAction(null));
 send('streamlit:componentReady', {apiVersion:1});
 resize();

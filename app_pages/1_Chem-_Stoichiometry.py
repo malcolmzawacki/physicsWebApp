@@ -547,6 +547,11 @@ def generate_stoichiometry_problem(reaction_type="Random", difficulty="Medium", 
     
     # Create problem details
     problem_details = {
+        "givens": {"Reaction": balanced_reaction, "Amounts": (
+            reactant_text if difficulty == "Hard" else
+            f"{reactant_grams} g {target_reactant}" if conversion_type == "gram-to-mole" else
+            f"{reactant_moles} mol {target_reactant}")},
+        "requested": f"{target_product} ({answer_unit})",
         "reaction": balanced_reaction,
         "reactants": reactants,
         "products": products,
@@ -570,7 +575,7 @@ def initialize_stoichiometry_session_state(state: State):
     state.ensure("show_solution", False)
 
 def stoichiometry_practice_page():
-    from utils.session_progress import record_answer
+    from utils.session_progress import question_loaded, record_answer
     """Create a Streamlit page for stoichiometry practice problems"""
     st.title("Stoichiometry Practice")
 
@@ -610,6 +615,7 @@ def stoichiometry_practice_page():
         question, answer, units, details = payload["question"], payload["answers"][0], payload["units"][0], payload["extras"]["details"]
         state.set("selection", selection)
         state.set("question", question)
+        state.inc("question_id")
         state.set("answer", answer)
         state.set("units", units)
         state.set("details", details)
@@ -620,6 +626,7 @@ def stoichiometry_practice_page():
     
     # Display the current problem
     if state.get("question"):
+        question_loaded(state, state.get("question_id"))
         st.markdown(state.get("question"))
         
         # Input form for the answer
@@ -643,7 +650,8 @@ def stoichiometry_practice_page():
                 
                 record_answer("Stoichiometry Practice", state.get("question"),
                               f"{user_answer} {state.get('units')}", f"{correct_answer} {state.get('units')}",
-                              abs(user_answer - correct_answer) <= tolerance, difficulty=difficulty, problem_type=reaction_type,
+                              abs(user_answer - correct_answer) <= tolerance, state=state, difficulty=difficulty, problem_type=reaction_type,
+                              givens=state.get("details").get("givens"), requested=state.get("details").get("requested"),
                               explanation=state.get("details")["explanation"])
                 if abs(user_answer - correct_answer) <= tolerance:
                     st.success("Correct! Well done.")

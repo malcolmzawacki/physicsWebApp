@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from utils.activity_flow import next_question_countdown
-from utils.session_progress import record_answer, format_answers
+from utils.session_progress import question_loaded, record_answer, format_answers
 from utils.circuit_workspace import render_circuit_workspace
 from utils.word_lists import random_correct_message, random_error_message
 
@@ -145,6 +145,7 @@ def current_electricity_series_parallel_page() -> None:
 
     case = state.get("case")
     question_number = state.get("question_number", 0)
+    question_loaded(state, question_number)
     result = state.get("last_result")
 
     equation_controls(object(), case["problem_type"], state,
@@ -180,7 +181,8 @@ def current_electricity_series_parallel_page() -> None:
                 record_answer("Series and Parallel Circuits", {"Question": case["prompt"], "Givens": dict(case["givens"])},
                               format_answers([user_value], [case["unit"]]),
                               format_answers([case["answer"]], [case["unit"]]),
-                              is_correct, difficulty=difficulty, problem_type=problem_type, explanation=case["explanation"])
+                              is_correct, state=state, difficulty=difficulty, problem_type=problem_type,
+                              requested=f"{case['answer_label']} ({case['unit']})", explanation=case["explanation"])
                 state.inc("attempt_count")
                 if is_correct:
                     state.inc("correct_count")

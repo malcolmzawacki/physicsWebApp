@@ -40,7 +40,8 @@ def impulse_table(mass, before, after, duration, missing):
         else numeric(label, values[label], explanations[label])
         for label in missing
     )
-    return Board((("Impulse table", "\n".join(rows)),), questions)
+    return Board((("Impulse table", "\n".join(rows)),), questions,
+                 givens={k: float(v) for k, v in values.items() if k not in missing}, targets=tuple(missing))
 
 
 IMPULSE_TABLE_TARGETS = (
@@ -86,7 +87,9 @@ def sticking_ledger(m_a, v_a, m_b, v_b):
     )
     givens = (f"**Cart A:** {m_a} kg, {velocity_text(v_a)}  \n"
               f"**Cart B:** {m_b} kg, {velocity_text(v_b)}")
-    return Board((("Before contact", givens), ("Momentum ledger", "\n".join(rows))), questions)
+    return Board((("Before contact", givens), ("Momentum ledger", "\n".join(rows))), questions,
+                 givens={"A": {"kg": m_a, "m/s": v_a}, "B": {"kg": m_b, "m/s": v_b}},
+                 targets=tuple(q.prompt for q in questions))
 
 
 def random_sticking_ledger(previous=None, rng=random):
@@ -107,7 +110,7 @@ def system_board(system, scenario, interaction, kind, result, classification, re
         Question(interaction, ("Internal", "External"), kind, classification),
         Question("Is this system’s momentum component conserved along the stated axis?",
                  ("Yes", "No", "Cannot tell"), result, reason),
-    ))
+    ), givens={"System": system}, targets=("Interaction type", "Momentum conserved"))
 
 
 SYSTEM_BOARDS = (
@@ -150,7 +153,7 @@ def force_area(profile):
                 f"Add the signed areas between the graph and the time axis. Their sum is {impulse} N·s."),
         Question("Which way does the momentum change point?", ("Right", "Left", "No change"), direction,
                  "Momentum change equals net impulse and therefore has the same sign. Zero impulse gives zero change."),
-    ), profile)
+    ), profile, givens={"Time (s), force (N)": profile}, targets=("Impulse (N·s)", "Δp direction"))
 
 
 def sloped_pulse(start, sign, plateau, rng):

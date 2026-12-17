@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from utils.activity_flow import next_question_countdown
-from utils.session_progress import record_answer, format_answers
+from utils.session_progress import question_loaded, record_answer, format_answers
 from utils.word_lists import random_correct_message, random_error_message
 
 from utils.grading import parse_number, answer_matches, CIRCUIT_POLICY
@@ -164,6 +164,7 @@ def current_electricity_circuits_page() -> None:
 
     case = state.get("case")
     question_number = state.get("question_number", 0)
+    question_loaded(state, question_number)
     result = state.get("last_result")
 
     equation_controls(object(), case["problem_type"], state,
@@ -206,7 +207,8 @@ def current_electricity_circuits_page() -> None:
                 record_answer("Circuit Fundamentals", {"Question": case["prompt"], "Givens": dict(case["givens"])},
                               format_answers(user_values, [case["unit"]] * len(answers)),
                               format_answers(answers, [case["unit"]] * len(answers)),
-                              is_correct, difficulty=difficulty, problem_type=problem_type, explanation=case["explanation"])
+                              is_correct, state=state, difficulty=difficulty, problem_type=problem_type,
+                              requested=[f"{label} ({case['unit']})" for label in labels], explanation=case["explanation"])
                 state.inc("attempt_count")
                 if is_correct:
                     state.inc("correct_count")

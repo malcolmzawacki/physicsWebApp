@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 from utils.activity_flow import next_question_countdown
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 from string import ascii_uppercase
 
 import streamlit as st
@@ -91,6 +91,7 @@ def _get_logic_puzzle_state() -> tuple[State, str, dict, int]:
 
 def render() -> None:
     state, difficulty, case, question_number = _get_logic_puzzle_state()
+    question_loaded(state, question_number)
     labels = case["labels"]
     hidden_order = case["hidden_order"]
 
@@ -174,7 +175,9 @@ def render() -> None:
             record_answer("Charging by Friction",
                           "Rank from most likely positive to most likely negative. " + " ".join(clue["text"] for clue in case["clues"]),
                           " > ".join(selected_order), " > ".join(hidden_order), is_correct,
-                          difficulty=difficulty, problem_type="Ranking Logic Puzzle")
+                          givens=[f"{c['positive_label']} > {c['negative_label']}" for c in case["clues"]],
+                          requested="Rank positive to negative",
+                          state=state, difficulty=difficulty, problem_type="Ranking Logic Puzzle")
             performance = state.get("performance")
             state.set("performance", record_performance(performance, "Ranking Logic Puzzle", difficulty, is_correct))
         state.set("submitted", True)

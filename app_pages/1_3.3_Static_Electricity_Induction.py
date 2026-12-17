@@ -1,5 +1,5 @@
 from utils.activity_flow import next_question_countdown
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 
 import streamlit as st
 
@@ -130,6 +130,7 @@ def charging_by_induction_page() -> None:
 
     case = state.get("case")
     question_number = state.get("question_number", 0)
+    question_loaded(state, question_number)
     result = state.get("last_result")
 
     st.subheader("Charging by Induction")
@@ -241,7 +242,9 @@ def charging_by_induction_page() -> None:
             f"{data['label']}: {charge_count_label(data['sign'], data['chunks'])} ({data['note']})"
             for data in case["before_states"].values())
         record_answer("Charging by Induction", question,
-                      submitted_answer, expected_answer, is_correct, difficulty=difficulty, problem_type=case["title"],
+                      submitted_answer, expected_answer, is_correct, state=state, difficulty=difficulty, problem_type=case["title"],
+                      givens={d["label"]: charge_count_label(d["sign"], d["chunks"]) for d in case["before_states"].values()},
+                      requested="Final charges of " + ", ".join(case["asked_objects"]),
                       explanation=case["explanation"])
         state.inc("attempt_count")
         if is_correct:

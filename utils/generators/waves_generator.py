@@ -401,6 +401,9 @@ class WaveGenerator(BaseGenerator):
                 \n\n How much closer to the source of the sound is Person B?"""
                 answer = [intensity_change]
                 unit = ["Distance Multiple"]
-             
-        return {"question": question, "answers": answer, "units": unit}
+
+        change = ("More intense", "Less intense") if difficulty == "Easy" else ("Closer", "Further away")
+        givens = {"Initial (dB)": 10 * (initial_intensity if more_or_less == 0 else final_intensity),
+                  change[more_or_less] + " (factor)": 10**intensity_change}
+        return {"question": question, "answers": answer, "units": unit, "extras": {"givens": givens}}
 

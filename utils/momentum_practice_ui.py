@@ -12,7 +12,7 @@ from utils.momentum_bookkeeping import (
 )
 from utils.momentum_practice import random_collision_board, random_momentum_board
 from utils.momentum_graph import force_graph_figure
-from utils.session_progress import HISTORY_KEY, record_answer
+from utils.session_progress import HISTORY_KEY, question_loaded, record_answer
 from utils.ui_components import render_header
 from utils.ui_state import State
 
@@ -174,6 +174,7 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
         else:
             state.set("board", boards())
     board = state.get("board") if callable(boards) else boards[question_id % len(boards)]
+    question_loaded(state, question_id)
     checks = state.get("checks", [])
     draft = state.get("draft", [None] * len(board.questions))
     used_hint = state.get("used_hint", False)
@@ -272,7 +273,9 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
             facts = "\n\n".join(f"{label}\n{body}" for label, body in board.cards)
             record_answer(
                 title, f"{instructions}\n\n{facts}", dict(zip(expected, answers)), expected,
-                all(results), problem_type=title, difficulty=difficulty,
+                all(results), state=state, problem_type=title, difficulty=difficulty,
+                givens=board.givens, requested=list(board.targets),
+                answer_values=[answers, list(expected.values())],
                 explanation="\n\n".join(q.feedback for q in board.questions), equations=[equation],
             )
             st.rerun()

@@ -1,10 +1,8 @@
 # utils/generators/kinematics/motion_graph_generator.py
-import streamlit as st
 import random
 import matplotlib.pyplot as plt
 import numpy as np
 from utils.generators.base_generator import BaseGenerator
-from utils.ui_state import State
 from typing import Optional, Any, Tuple
 
 class MotionGraphGenerator(BaseGenerator):
@@ -26,11 +24,6 @@ class MotionGraphGenerator(BaseGenerator):
         elif difficulty == "Hard":
             return 20
         return 10
-
-    def set_doc_graph_dimensions(self, width_inches: float, figsize: Tuple[float, float]):
-        """Update the preferred DOCX graph width and Matplotlib figure size."""
-        self.doc_graph_width = width_inches
-        self.doc_figsize = figsize
 
     def _apply_print_style(self, ax, title, y_label):
         ax.set_title(title, color="black")
@@ -140,13 +133,6 @@ class MotionGraphGenerator(BaseGenerator):
         return diagram_data  # Just return the figure that was passed in
     
     
-    def display_current_graph(self):
-        state = State(self.state_prefix.rstrip("_"))
-        current_graph = state.get("current_graph")
-        if current_graph is not None:
-            st.pyplot(current_graph)
-
-
     def get_answer_options(
             self, 
             units: list[str]
@@ -178,7 +164,6 @@ class MotionGraphGenerator(BaseGenerator):
             fig, direction, motion_state = self.generate_position_time_graph(
                 chosen_type, rowsize=self.doc_figsize[0], colsize=self.doc_figsize[1]
             )
-            State(self.state_prefix.rstrip("_")).set("current_graph", fig)
             question = "Analyze the position-time graph shown to the left. What is the direction and state of motion?"
             answers = [direction, motion_state]
 
@@ -186,7 +171,6 @@ class MotionGraphGenerator(BaseGenerator):
             fig, direction, motion_state = self.generate_velocity_time_graph(
                 chosen_type, rowsize=self.doc_figsize[0], colsize=self.doc_figsize[1]
             )
-            State(self.state_prefix.rstrip("_")).set("current_graph", fig)
             question = "Analyze the velocity-time graph shown to the left. What is the direction and state of motion?"
             answers = [direction, motion_state]
 

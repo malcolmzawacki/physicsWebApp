@@ -7,7 +7,6 @@ import tempfile
 import threading
 import sys
 import time
-import logging
 import signal
 
 
@@ -64,8 +63,8 @@ def libreoffice_path():
 
 
 def docx_to_pdf(document: bytes, *, timeout=60, wait_timeout=30, on_stage=None, timings=None) -> bytes:
-    timings = timings if timings is not None else {}
-    started = time.perf_counter()
+    if timings is not None:
+        started = time.perf_counter()
     executable = libreoffice_path()
     if not executable:
         raise PdfConversionError("PDF downloads are not available on this server yet.")
@@ -74,12 +73,12 @@ def docx_to_pdf(document: bytes, *, timeout=60, wait_timeout=30, on_stage=None, 
         if on_stage:
             on_stage("Waiting for PDF conversion…")
         acquired = _conversion_slot.acquire(timeout=wait_timeout)
-    timings["wait"] = time.perf_counter() - started
     if not acquired:
-        logging.getLogger(__name__).warning("worksheet busy wait_seconds=%.3f", timings["wait"])
         raise PdfConversionError("The server is busy. Please retry.")
-    conversion_started = time.perf_counter()
     try:
+        if timings is not None:
+            conversion_started = time.perf_counter()
+            timings["wait"] = conversion_started - started
         if on_stage:
             on_stage("Creating your PDF…")
         with tempfile.TemporaryDirectory(prefix="physics-worksheet-") as directory:
@@ -105,6 +104,6 @@ def docx_to_pdf(document: bytes, *, timeout=60, wait_timeout=30, on_stage=None, 
             except OSError as exc:
                 raise PdfConversionError("The PDF converter could not run. Please try again later.") from exc
     finally:
-        timings["conversion"] = time.perf_counter() - conversion_started
-        logging.getLogger(__name__).warning("worksheet conversion wait_seconds=%.3f conversion_seconds=%.3f", timings["wait"], timings["conversion"])
         _conversion_slot.release()
+        if timings is not None:
+            timings["conversion"] = time.perf_counter() - conversion_started

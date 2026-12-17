@@ -12,7 +12,7 @@ from utils.force_motion_match import (
     graph_description, graph_kind, new_attempt, render_motion, render_motion_graph, submit_attempt,
 )
 from utils.graph_cards import graph_cards, selected_indices
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
 from utils.ui_state import State
 
@@ -65,6 +65,7 @@ def render_force_motion_match():
     attempt = state.get("attempt")
     case = CASE_BY_ID[attempt["case_id"]]
     qid = state.get("question_id")
+    question_loaded(state, qid)
     reference, question = st.columns([1.2, 4])
     with reference, st.container(key="force_motion_reference"):
         st.markdown("**Initial forces**")
@@ -127,7 +128,9 @@ def render_force_motion_match():
         elif submit_attempt(attempt):
             record_answer("Force and Motion Matching", case.prompt,
                           [attempt["options"][i].description(case.axis) for i in attempt["selection"]],
-                          [attempt["options"][i].description(case.axis) for i in expected], attempt["completed"], problem_type=case.category,
+                          [attempt["options"][i].description(case.axis) for i in expected], attempt["completed"], state=state, problem_type=case.category,
+                          givens={f"{a.force} {a.direction}": a.size for a in case.arrows},
+                          requested=f"Compatible {case.axis} motions",
                           explanation=explanation(case), diagrams={"Forces": data_url(diagram_image(case.arrows)),
                                                                  **{f"Motion {letter}": image for letter, image in zip(letters, images) if image}})
             state.set("attempt", attempt)

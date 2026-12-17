@@ -2,7 +2,7 @@
 from typing import Callable, Dict, Optional
 import streamlit as st
 from utils.activity_flow import next_question_countdown
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 from utils.ui_components import render_header, init_performance, record_performance, build_performance_table, performance_expander
 from utils.ui_state import State
 from utils.word_lists import random_correct_message, random_error_message
@@ -45,6 +45,7 @@ def render_diagram_match_layout(title: str, prefix: str,
     if new_requested:
         advance()
     payload = state.get("payload")
+    question_loaded(state, state.get("question_id"))
     options = payload.get("option_diagrams", [])
     labels = payload.get("choice_labels") or [chr(65 + i) for i in range(len(options))]
     st.write(payload.get("prompt", "Select the matching diagram:"))
@@ -67,7 +68,8 @@ def render_diagram_match_layout(title: str, prefix: str,
         else:
             correct = choice == payload["correct_index"]
             record_answer(title, payload.get("prompt", "Select the matching diagram:"),
-                          labels[choice], labels[payload["correct_index"]], correct, problem_type=payload.get("problem_type", ""),
+                          labels[choice], labels[payload["correct_index"]], correct, state=state, problem_type=payload.get("problem_type", ""),
+                          givens=payload.get("graph_types"), requested="Matching graph",
                           diagrams=dict(zip(["Reference", *labels], state.get("card_images"))))
             state.set("submitted", True)
             state.set("last_result", correct)

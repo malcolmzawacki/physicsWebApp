@@ -1,17 +1,12 @@
 # Solve-for evaluation and implementation
 
-All 39 routed activities in `Home.py` were evaluated, including custom layouts,
-chemistry, labs, and the three charging-by-friction modes. This change exposes
-existing, identifiable targets; it does not redesign difficulty or invent inverses.
-
-That count describes the original evaluation. The current router has 53 routes
-(51 practice activities and two worksheet builders). Wave Properties was expanded
-to eight reviewed forms on 2026-10-12; see its linked family review.
+The table tracks routed activities, including custom layouts and shared
+builders. Target controls expose existing identifiable unknowns.
 
 **Implemented** means browser controls and `DocumentGenerator.question()` use the
 same declared target catalog. **Implemented partly** means only the clear subtypes
 were changed. Fixed-task pages keep their current controls. Deferred decisions are
-recorded separately in [solve_for_deferred.md](solve_for_deferred.md).
+[listed below](#deferred-decisions).
 
 The shared interface is `utils/solve_for.py`. The explicit, checked-in
 `utils/solve_for_catalog.json` lists labels, stable target IDs, supported levels,
@@ -29,8 +24,7 @@ of public numeric link indices. See [the readable target list](solve_for_targets
 | Free-Body Diagram Builder | Fixed conceptual task | Construct forces, cardinal directions, and qualitative arrow lengths for ten original cases. Multiple equivalent diagrams are accepted; no numerical inverse target. | [render_force_diagram_builder](../utils/force_diagram_builder_ui.py) |
 | Recognizing Forces | Fixed conceptual task | Select all force types acting on a named object. Context filters select original scenarios; no numerical unknown or inverse target applies. | [render_recognizing_forces](../utils/recognizing_forces_ui.py) |
 | Match the Free-Body Diagram | Fixed conceptual task | Select one diagram by force identity, direction, and relative size on each axis. Ten original cases; context selection is not a numerical solve-for target. | [render_force_diagram_match](../utils/force_diagram_match_ui.py) |
-| Create a worksheet | Shared builder | Constant and accelerated motion sections use the existing per-type target catalog; this is an export route rather than a practice activity. | [render_kinematics_worksheet](../utils/worksheet_ui.py) |
-
+| Create a worksheet | Shared builder | Kinematics, Dynamics and Momentum use the same available targets as practice. | [render_unit_worksheet](../utils/worksheet_ui.py) |
 | Algebra | Deferred | A randomly named symbol is isolated step by step. Choosing a symbol would mostly rename the exercise; inverse target semantics and worksheet representation need a decision. | [algebra.main](../app_pages/1_0.1.1_Math_Skills.py) |
 | Scientific Notation | Fixed task | Evaluate the generated expression in scientific notation. Operation choices are not unknown-quantity choices; inverse operands would be new questions. | [sci_notate.main](../app_pages/1_0.1.1_Math_Skills.py) |
 | Arithmetic | Fixed task | Sum, difference, product or quotient is already selected by Problem Type. Missing-operand questions are not implemented. | [arithmetic.main](../app_pages/1_0.1.1_Math_Skills.py) |
@@ -126,18 +120,6 @@ activity has been converted into a worksheet generator.
 
 ## Verification
 
-Local results: all seven guardrail scripts passed; all 39 routed activities loaded
-without AppTest exceptions. The target sweep covered 522 supported combinations
-with five seeds each and Word serialization, plus separate stoichiometry conversion
-and custom-page lifecycle checks. The original 4,200-payload guardrail also passed.
-Harmonic prompts now state the existing 343 m/s wave-speed assumption needed for
-their frequency inverses; an uphill-motion velocity label was corrected to initial
-velocity. No new inverse equations or difficulty tiers were introduced.
-
-Every file in `app_pages` is represented by these routes or their shared helpers.
-Unrouted fractal/chaos demonstration functions in the lab module are interactive
-visualizations rather than question factories and received no solve-for controls.
-
 `python tools/test_solve_for.py` sweeps every declared generator target at every
 supported difficulty over five seeds, validates payloads, compares direct and
 export requests, serializes target worksheets, verifies withheld Relative Motion
@@ -147,3 +129,42 @@ now visits each declared target, not just the three old broad categories.
 
 Automated serialization is not a visual certification of Word pagination. Existing
 human layout review remains useful, particularly for longer target labels.
+
+## Deferred decisions
+
+| Area | Why it is not a straightforward target exposure | Decision needed |
+|---|---|---|
+| Algebra | The generator chooses symbol names and then builds an equation around the target. Choosing a letter mostly changes notation; it does not select a different physical unknown. The UI grades a sequence of transformations. | Whether control should select equation structure, variable role, or just notation; how a worksheet represents the task. |
+| Accelerated/rotational Mixed | An individual equation has explicit targets, but Mixed chooses among equations and has additional difficulty handling. | Whether choosing a target filters equations, chooses them uniformly, or preserves existing weights. Specific equation types are implemented now. |
+| Charging by Friction | Explorer, sign comparison, and material ranking are distinct tasks, not reversible numeric formulas. | Which inference or answer subset should be selectable, if any. |
+| Charging by Induction | Signs, mechanisms, and amounts depend on the event sequence and the declared charge-chunk classroom model. Multiple initial states can yield the same final state. | Define physically/model-identifiable inverses and their givens before exposing them. |
+| deciBel Scale | Current random selection only reaches sound-level questions. An unreachable distance branch returns an exponent-like value rather than a clearly specified distance factor. | Specify and validate a distance-ratio problem, its logarithmic conventions, units, and wording. Do not expose this dead branch as working functionality. |
+| Stoichiometry species selection | Medium conversion direction is explicit and implemented. Reactant/product identities depend on a generated reaction; not every species pair can be treated as interchangeable. | Decide whether reaction generation precedes species selection, which reaction families are valid, and which inverse/limiting-reagent targets are intended. |
+| Compound naming inversion | Existing quiz expects a name for a formula. Formula construction exists in the explorer, but formula-answer grading is not the quiz's string-name grading contract. | Define accepted formula notation, equivalent forms, and charge/subscript handling before a name-to-formula quiz. |
+
+### Fixed answer sets that should not acquire invented inverses
+
+- Scientific notation and arithmetic evaluate expressions. Operation controls and
+  missing-operand tasks are different designs.
+- Vector, distance/displacement, average/combined motion, center-of-mass, tension,
+  and collision activities have explicit current outputs but no alternate inverse
+  prompt branches to expose. Splitting multipart answers also changes the task.
+- Torque computes torque or compares/ranks it. Force/radius/angle inverses require
+  new solvability constraints and diagrams that hide those values.
+- Graph analysis and matching have fixed qualitative answers. Graph-family and
+  distractor controls belong to content/complexity settings.
+- Conduction asks for final signs/mechanism/amounts; inverse initial charges are not
+  already implemented.
+- Series/parallel circuit targets are already represented by problem types. New
+  unknown component/source values require additional prompt/diagram variants.
+- Impulse multiple choice retains its current task. Changing which quantity the
+  student chooses requires new distractors, not just a target label.
+
+### Explorers and labs
+
+Compound Formula Explorer, Stoichiometry Explorer, Roulette, and Reverse Engineering
+already have domain-specific inputs and outputs. Converting these tools into random
+worksheet questions is separate work; no solve-for mechanism was imposed on them.
+
+Difficulty definitions, star calibration, target-level progress analytics, and
+cross-equation selection policies are deliberately outside this implementation.

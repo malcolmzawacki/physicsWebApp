@@ -233,13 +233,13 @@ def check_seeded_generator_regressions() -> FailureList:
             "Collision.Elastic(Hard)",
             301,
             lambda: collision.choose_problem_dict("Elastic Collision", "Hard"),
-            ["how fast"],
+            ["final velocity"],
         ),
         (
             "Collision.Inelastic(Hard)",
             302,
             lambda: collision.choose_problem_dict("Inelastic Collision", "Hard"),
-            ["moving together"],
+            ["combined final velocity"],
         ),
         (
             "Wave.deciBelScale(Hard)",

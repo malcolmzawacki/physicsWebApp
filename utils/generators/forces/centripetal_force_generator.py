@@ -40,6 +40,7 @@ class CentripetalForceGenerator(BaseGenerator):
         return {
             VERTICAL_STRING: {
                 "id": "centripetal-force.vertical-string",
+                "aliases": [VERTICAL_STRING],
                 "honors": radial,
                 "conceptual": [r"T+mg=\frac{mv_{\mathrm{top}}^2}{r}",
                                r"T-mg=\frac{mv_{\mathrm{bottom}}^2}{r}",
@@ -47,6 +48,7 @@ class CentripetalForceGenerator(BaseGenerator):
             },
             VERTICAL_LOOP: {
                 "id": "centripetal-force.vertical-loop",
+                "aliases": [VERTICAL_LOOP],
                 "honors": radial,
                 "conceptual": [r"N+mg=\frac{mv_{\mathrm{top}}^2}{r}",
                                r"N-mg=\frac{mv_{\mathrm{bottom}}^2}{r}",
@@ -54,11 +56,13 @@ class CentripetalForceGenerator(BaseGenerator):
             },
             CONICAL: {
                 "id": "centripetal-force.conical-pendulum",
+                "aliases": [CONICAL],
                 "honors": conical,
                 "conceptual": [*conical, r"r=L\sin\theta", r"\tan\theta=\frac{v^2}{rg}"],
             },
             FLAT_CURVE: {
                 "id": "centripetal-force.flat-curve",
+                "aliases": [FLAT_CURVE],
                 "honors": flat,
                 "conceptual": [flat, r"N=mg", r"f_s\leq\mu_s N",
                                r"f_{s,\mathrm{max}}=\mu_s N"],

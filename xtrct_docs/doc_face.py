@@ -20,7 +20,6 @@ question_generator = org.funny_forces_practice()
 
 
 def main():
-  print("Accessing create document")
   create_doc(title, question_generator, number_of_docs, tables=False)
 
 

@@ -4,7 +4,7 @@ import random
 
 
 from utils.state_proxy import StateProxy
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 
 
 cn_state = StateProxy("compound_names")
@@ -297,7 +297,8 @@ def check_answer():
         correct_name_clean = cn_state.correct_name.strip().lower().replace(' ','').replace('-','')
         record_answer("Compound Names Practice", f"Name this compound: {cn_state.formula}",
                       user_input, cn_state.correct_name, user_input_clean == correct_name_clean,
-                      problem_type=cn_state.get("problem_type", ""))
+                      state=cn_state, problem_type=cn_state.get("problem_type", ""),
+                      givens=cn_state.formula, requested="Compound name")
         if user_input_clean == correct_name_clean:
             cn_state.feedback = "Correct!"
         else:
@@ -517,6 +518,7 @@ def practice_quiz_page():
     # Generate a new problem only if we don't already have one
     if not cn_state.formula:
         new_question()
+    question_loaded(cn_state, cn_state.question_id)
     
     st.markdown("### Name this compound:")
     st.latex(f"\\LARGE{{{cn_state.formula}}}")

@@ -67,7 +67,8 @@ def main():
     at.button(key="relative_motion_new_question").click().run()
     assert not at.session_state["relative_motion_submitted"]
     at.selectbox(key="nav_level").select("high").run()
-    assert not at.text_input and "Relative Motion" not in [b.label for b in at.sidebar.button]
+    assert not any(field.key.startswith("relative_motion_") for field in at.text_input)
+    assert "Relative Motion" not in [b.label for b in at.sidebar.button]
     assert not at.exception
     print("Relative motion UI passed: all declared targets, feedback, auto-advance, cancellation, single scoring, and access gate.")
 

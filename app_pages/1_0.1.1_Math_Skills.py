@@ -4,7 +4,7 @@ import math
 import sympy as sp
 import re
 from utils.ui import interface
-from utils.session_progress import record_answer
+from utils.session_progress import question_loaded, record_answer
 
 
 
@@ -470,6 +470,7 @@ class algebra:
         st.markdown(f"### Solve for {algebra_state.problem['target_var']}")
         current_eq = algebra_state.problem['current_state']
         eq_latex = algebra.latex_equation(current_eq)
+        question_loaded(algebra_state, algebra_state.question_id)
         st.latex(eq_latex)
             
         # If the problem is solved, show congratulations
@@ -593,7 +594,9 @@ class algebra:
                                 algebra_state.solved = True
                                 record_answer("Algebra", f"Solve for {algebra_state.problem['target_var']}: {algebra_state.problem['original_equation']}",
                                               str(new_eq), str(new_eq), True,
-                                              explanation="; ".join(step['display'] for step in algebra_state.problem['steps_taken']))
+                                              givens=str(algebra_state.problem["original_equation"]),
+                                              requested=str(algebra_state.problem["target_var"]),
+                                              state=algebra_state, explanation="; ".join(step['display'] for step in algebra_state.problem['steps_taken']))
                             
                             st.rerun()
                         else:
@@ -783,6 +786,7 @@ class sci_notate:
             sci_notate.new_question(difficulty)
 
         if sci_state.sci_problem:
+            question_loaded(sci_state, sci_state.question_id)
             st.latex(sci_state.sci_problem)
 
             col1, col2, col3, col4, col5, col6 = st.columns(6)
@@ -821,7 +825,8 @@ class sci_notate:
                             record_answer("Scientific Notation", "$" + sci_state.sci_problem + "$",
                                           f"{user_input1} × 10^{user_input2}", f"{correct_answer} × 10^{correct_answer2}",
                                           user_input1 == correct_answer and user_input2 == correct_answer2,
-                                          difficulty=sci_state.difficulty)
+                                          state=sci_state, difficulty=sci_state.difficulty,
+                                          givens=sci_state.sci_problem, requested="Coefficient and exponent")
                             if (user_input1 == correct_answer) and (user_input2 == correct_answer2):
                                 st.success("Correct!")
                             elif ((user_input1 * 10**user_input2) == (correct_answer * 10**correct_answer2)):
