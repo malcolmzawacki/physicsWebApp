@@ -1,4 +1,4 @@
-"""Constant Speed rollout: explicit checks, target changes, unsupported branches."""
+"""Check graded Constant Speed setup and ungraded trip planning."""
 import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -38,8 +38,14 @@ def main():
     for kind in ('Average Speed','Average Velocity','Combined Constant Motion'):
         at.selectbox(key='const_motion__problem_type_select_unified').select(kind).run()
         assert not at.exception
-        assert not any(e.label=='Organizing help' for e in at.expander)
+        assert sum(e.label=='Organizing help' for e in at.expander)==1
         assert not any(b.label=='Check setup' for b in at.button)
+        fields = [field for field in at.text_input if (field.key or '').startswith('const_motion__plan_')]
+        assert fields and all(field.value=='' for field in fields)
+        assert any(field.label=='Total time (s)' for field in fields)
+        at.text_input(key=fields[0].key).set_value('10').run()
+        assert at.text_input(key=fields[0].key).value=='10'
+        assert at.session_state['const_motion__setup_submission'] is None
     at.selectbox(key='const_motion__problem_type_select_unified').select('Constant Speed').run()
     assert not at.exception
     assert any(e.label=='Organizing help' for e in at.expander)

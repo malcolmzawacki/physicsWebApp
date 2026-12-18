@@ -1,5 +1,6 @@
 """Worksheet content, UI lifecycle, and optional real LibreOffice integration."""
 import io
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -20,6 +21,149 @@ from xtrct_docs.pdf_preview import page_summary, render_page
 
 
 class Worksheets(unittest.TestCase):
+    def worksheet_session(self, author=False):
+        app = AppTest.from_file(str(ROOT / "Home.py"), default_timeout=30)
+        if author:
+            app.query_params["author"] = "1"
+        app.session_state["router_section"] = "Momentum"
+        app.session_state["router_activity"] = "Create a worksheet"
+        app.run()
+        self.assertFalse(app.exception)
+        return app
+
+    @patch.dict(os.environ, {"WORKSHEET_AUTHOR_PASSWORD": ""})
+    def test_author_link_alone_grants_nothing(self):
+        app = self.worksheet_session(author=True)
+        self.assertFalse(any(i.label.startswith("Worksheet") for i in app.text_input))
+        self.assertTrue(any("not configured" in c.value for c in app.caption))
+
+    @patch.dict(os.environ, {"WORKSHEET_AUTHOR_PASSWORD": "test-only-example"})
+    @patch("utils.worksheet_ui.libreoffice_path", return_value=None)
+    def test_worksheet_author_isolated_session_and_titles(self, _renderer):
+        from utils.worksheet_author import EXPIRES, PASSWORD, RETRY
+        prefix = "momentum_worksheet_"
+        app = self.worksheet_session(author=True)
+
+        def login(password):
+            app.text_input(key=PASSWORD).set_value(password)
+            next(b for b in app.button if b.label == "Unlock author mode").click().run()
+            self.assertFalse(app.exception)
+
+        with patch("utils.worksheet_author.time") as clock:
+            clock.monotonic.return_value = 10
+            login("wrong")
+            self.assertFalse(EXPIRES in app.session_state)
+            self.assertTrue(app.button(key=prefix + "generate").disabled)
+            login("test-only-example")
+            self.assertFalse(EXPIRES in app.session_state)
+        app.session_state[RETRY] = 0
+        login("test-only-example")
+        self.assertNotIn(PASSWORD, app.session_state)
+        self.assertFalse(any("AUTHOR MODE ENABLED" in w.value for w in app.warning))
+        app.selectbox(key=prefix + "activity").select("Collisions").run()
+        app.button(key=prefix + "generate").click().run()
+        self.assertEqual([b.label for b in app.get("download_button")], ["Download Word document"])
+        original = repr(app.session_state[prefix + "result"]["sections"])
+        app.text_input(key=prefix + "title").set_value("Quiz 4 — Momentum")
+        app.text_input(key=prefix + "heading_0").set_value("Carts on a track").run()
+        self.assertEqual(app.button(key=prefix + "generate").label, "Update layout")
+        self.assertFalse(app.get("download_button"))
+        app.button(key=prefix + "generate").click().run()
+        result = app.session_state[prefix + "result"]
+        self.assertEqual(repr(result["sections"]), original)
+        document = Document(io.BytesIO(result["docx"]))
+        headings = [p.text for p in document.paragraphs]
+        self.assertEqual(headings[0], "Quiz 4 — Momentum")
+        self.assertEqual(headings.count("Section 1: Carts on a track"), 2)
+        student = self.worksheet_session()
+        self.assertTrue(student.button(key=prefix + "generate").disabled)
+        self.assertFalse(any(i.label.startswith("Worksheet") for i in student.text_input))
+        app.button(key="worksheet_author_lock").click().run()
+        self.assertFalse(EXPIRES in app.session_state)
+        self.assertFalse(app.get("download_button"))
+        login("test-only-example")
+        app.session_state[EXPIRES] = 1
+        app.run()
+        self.assertFalse(app.exception)
+        self.assertFalse(app.get("download_button"))
+        self.assertFalse(any(i.label == "Worksheet title" for i in app.text_input))
+
+    @patch("utils.worksheet_ui.libreoffice_path", return_value=None)
+    @patch("utils.worksheet_ui.unlocked", return_value=True)
+    def test_reading_settings_preserve_questions(self, _access, _renderer):
+        app = self.worksheet_session()
+        prefix = "momentum_worksheet_"
+        app.selectbox(key=prefix + "activity").select("Momentum Comparisons").run()
+        app.number_input(key=prefix + "count").set_value(2).run()
+        app.button(key=prefix + "generate").click().run()
+        original = app.session_state[prefix + "result"]
+        next(b for b in app.button if b.label == "Worksheet settings").click().run()
+        for option in app.checkbox:
+            if option.label in ("Use simpler wording", "Bold key information"):
+                self.assertFalse(option.value)
+                option.check()
+        next(b for b in app.button if b.label == "Apply settings").click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.button(key=prefix + "generate").label, "Update layout")
+        app.button(key=prefix + "generate").click().run()
+        updated = app.session_state[prefix + "result"]
+        self.assertEqual(updated["settings"][-2:], (True, True))
+        self.assertEqual(original["sections"], updated["sections"])
+        for result, prompt in [(original, "Rank for cart A"), (updated, "Cart A rank")]:
+            doc = Document(io.BytesIO(result["docx"]))
+            direction_key = "simple_instructions" if result is updated else "section_instructions"
+            directions = result["sections"][0][direction_key]
+            self.assertEqual([p.text for p in doc.paragraphs].count(directions), 1)
+            for table in doc.tables:
+                stem, label, options, *_ = table.cell(0, 0).paragraphs
+                self.assertNotIn(directions, stem.text)
+                self.assertEqual(label.text, prompt)
+                self.assertTrue(label.runs[0].bold)
+                self.assertGreater(options.paragraph_format.left_indent, label.paragraph_format.left_indent)
+                self.assertEqual([v.strip() for v in options.text.split("•")], ["1", "2", "3"])
+                self.assertTrue(any(r.bold and r.text == "Cart A" for r in stem.runs))
+                self.assertFalse(any(r.bold and (" kg" in r.text or "m/s" in r.text) for r in stem.runs))
+
+    def test_emphasis_preserves_text_and_signs(self):
+        question = "A 2 kg object moves at -3.5 m/s. Find the momentum."
+        sections = [{"heading": "Test", "gap": 0, "problems": [
+            {"question": question, "answers": [-7], "units": ["N·s"]}]}]
+        doc = Document(io.BytesIO(render_document(sections, "None", False, simple_text=True, bold_info=True)))
+        paragraph = doc.tables[0].cell(0, 0).paragraphs[0]
+        self.assertEqual(paragraph.text, "1. " + question)
+        self.assertEqual([r.text for r in paragraph.runs if r.bold],
+                         ["2 kg", "-3.5 m/s", "momentum"])
+
+    def test_activity_emphasis_is_optional_and_literal(self):
+        text = "A spring (A+B) moves 4.5 meters. What was its initial velocity?"
+        problem = {"question": text, "answers": [1], "units": ["m/s"],
+                   "emphasis_terms": ["spring (A+B)"]}
+        sections = [{"heading": "Test", "gap": 0, "problems": [problem]}]
+        for enabled, auto, expected in [
+            (False, True, []),
+            (True, True, ["spring (A+B)", "4.5 meters", "initial velocity"]),
+            (True, False, ["spring (A+B)"]),
+        ]:
+            problem["auto_emphasis"] = auto
+            doc = Document(io.BytesIO(render_document(sections, "None", False, bold_info=enabled)))
+            paragraph = doc.tables[0].cell(0, 0).paragraphs[0]
+            self.assertEqual(paragraph.text, "1. " + text)
+            self.assertEqual([r.text for r in paragraph.runs if r.bold], expected)
+
+    def test_comparison_labels_keep_contrast(self):
+        from utils.worksheet_ui import MOMENTUM_ACTIVITIES
+        for name in ("Momentum Comparisons", "Collision Comparisons"):
+            kind = MOMENTUM_ACTIVITIES[name]().get_problem_types()[0]
+            sections = generate_sections([(name, kind, "Standard", "mixed", 1)])
+            for simple in (False, True):
+                stems = []
+                for enabled in (False, True):
+                    data = render_document(sections, "None", False, simple_text=simple, bold_info=enabled)
+                    stem = Document(io.BytesIO(data)).tables[0].cell(0, 0).paragraphs[0]
+                    stems.append([(r.text, r.bold) for r in stem.runs])
+                self.assertEqual(stems[0], stems[1])
+                self.assertTrue(any("kg" in text and not bold for text, bold in stems[1]))
+
     def test_momentum_topics_targets_and_print_choices(self):
         from utils.solve_for import target_options
         from utils.worksheet_ui import MOMENTUM_ACTIVITIES, activity_difficulties
@@ -44,8 +188,10 @@ class Worksheets(unittest.TestCase):
                                 doc = Document(io.BytesIO(render_document(sections, spacing, True, "Momentum Practice")))
                                 self.assertEqual(len(doc.inline_shapes), 1)
                                 answer = question["answers"][0]
-                                self.assertIn(answer, question["question"].split("  \n"))
-                                self.assertIn(answer, "\n".join(p.text for p in doc.paragraphs))
+                                self.assertIn(answer, question["worksheet_parts"][0]["choices"])
+                                printed = answer.replace(" Ns", " N·s")
+                                self.assertIn(printed, "\n".join(p.text for p in doc.paragraphs))
+                                self.assertIn(printed, "".join(doc.tables[0]._tbl.xpath(".//w:t/text()")))
                                 self.assertEqual(repr(sections), original)
 
     def test_momentum_shortcuts(self):
@@ -149,6 +295,40 @@ class Worksheets(unittest.TestCase):
             self.assertEqual(len(doc.inline_shapes), 6 if enabled else 0)
             self.assertEqual(repr(sections), before)
 
+    def test_print_hierarchy_and_writable_grids(self):
+        sections = generate_sections([("Distance & Displacement", "Two Dimensional", "Hard", "mixed", 1)])
+        doc = Document(io.BytesIO(render_document(sections, "None", False,
+            section_layouts=[("None", False, True, True)])))
+        title, gap, student, heading, instructions = doc.paragraphs[:5]
+        self.assertEqual(gap.text, "")
+        self.assertTrue(gap.paragraph_format.keep_with_next)
+        self.assertEqual([p.style.font.size.pt for p in (title, heading, instructions)], [17, 12, 9.5])
+        self.assertEqual(doc.styles["Normal"].font.size.pt, 11)
+        self.assertIn("Name:", student.text)
+        self.assertIn("Date:", student.text)
+        self.assertEqual(len(student.paragraph_format.tab_stops), 3)
+        self.assertLess(student.paragraph_format.tab_stops[-1].position.inches, 7)
+        grids = doc.tables[0].cell(0, 0).tables
+        self.assertEqual(len(grids), 3)
+        for grid in grids:
+            self.assertFalse(grid.autofit)
+            self.assertEqual(len(grid._tbl.xpath("./w:tblPr/w:tblBorders/*")), 6)
+            self.assertEqual(len(grid.rows), 2)
+            self.assertGreaterEqual(grid.rows[1].height.inches, .28)
+            for cell in grid.rows[0].cells:
+                self.assertTrue(cell._tc.xpath("./w:tcPr/w:shd"))
+                self.assertTrue(cell.paragraphs[0].runs[0].bold)
+            self.assertTrue(all(not cell.text for cell in grid.rows[1].cells))
+
+    def test_momentum_write_in_cells_have_room_for_answers(self):
+        sections = generate_sections([("Hit and Stick Momentum Ledger", "Sticking collisions", "Standard", "mixed", 1)])
+        doc = Document(io.BytesIO(render_document(sections, "None", False)))
+        ledger = doc.tables[0].cell(0, 0).tables[0]
+        for row in ledger.rows[1:]:
+            self.assertGreaterEqual(row.height.inches, .28)
+            self.assertTrue(row.cells[0].text)
+            self.assertEqual([cell.text for cell in row.cells[1:]], ["", ""])
+
     def test_print_organizer_contains_blanks_not_solutions(self):
         problem = {"question": "Find the result.", "answers": [9876.54321], "units": ["Result"],
                    "extras": {"force_plan": {"given": {"Mass (kg)": 1234.56789},
@@ -167,6 +347,18 @@ class Worksheets(unittest.TestCase):
         self.assertEqual(repr(sections), before)
         plain = Document(io.BytesIO(render_document(sections, "Compact", False)))
         self.assertNotIn("Organizing help", plain.element.xml)
+
+    def test_printed_setup_skips_online_entry_instructions(self):
+        sections = generate_sections([("Momentum", "Momentum", "Easy", "mixed", 1)])
+        for simple in (False, True):
+            doc = Document(io.BytesIO(render_document(
+                sections, "Compact", False, simple_text=simple,
+                section_layouts=[("Compact", False, False, True)])))
+            cell = doc.tables[0].cell(0, 0)
+            heading = next(p for p in cell.paragraphs if p.text == "Organizing help")
+            self.assertEqual(heading._p.getnext(), cell.tables[0]._tbl)
+            self.assertIn("Mass (kg)", cell.tables[0].rows[0].cells[1].text)
+            self.assertTrue(all(not c.text for c in cell.tables[0].rows[1].cells))
 
     def test_per_section_layout_export(self):
         sections = generate_sections([("Tension", "Suspension", "Medium", "mixed", 2)] * 2)
@@ -264,10 +456,16 @@ class Worksheets(unittest.TestCase):
                     for target in ["mixed"] + [o["id"] for o in target_options(cls(), kind, difficulty)]:
                         with self.subTest(activity=activity, kind=kind, difficulty=difficulty, target=target):
                             sections = generate_sections([(activity, kind, difficulty, target, 1)])
+                            self.assertNotIn(f"{activity}: {activity}", sections[0]["heading"])
                             problem = sections[0]["problems"][0]
                             self.assertTrue(problem["answers"])
-                            self.assertFalse(problem.get("diagram_data"))
+                            if activity == "Centripetal Force":
+                                self.assertIsNotNone(problem.get("diagram_data"))
+                            else:
+                                self.assertFalse(problem.get("diagram_data"))
                             document = Document(io.BytesIO(render_document(sections, "Compact", True, "Forces Practice")))
+                            if activity == "Centripetal Force":
+                                self.assertEqual(len(document.inline_shapes), 1)
                             self.assertIn("Forces Practice", "\n".join(p.text for p in document.paragraphs))
 
     def test_forces_navigation_and_isolation(self):
@@ -609,6 +807,22 @@ class Worksheets(unittest.TestCase):
             app.button(key=PREFIX + "generate").click().run()
             self.assertEqual(app.session_state[PREFIX + "result"]["sections"], original)
             self.assertFalse(app.exception)
+
+    @unittest.skipUnless(libreoffice_path(), "LibreOffice not installed")
+    def test_author_pdf_titles(self):
+        from contextlib import closing
+        import pypdfium2 as pdfium
+        sections = generate_sections([("No Acceleration", "Hard", "mixed", 1)])
+        data = render_document(sections, "Standard", True, custom_title="Quiz Four", headings=("Moving Carts",))
+        with closing(pdfium.PdfDocument(docx_to_pdf(data))) as pdf:
+            for index in (0, 1):
+                with closing(pdf[index]) as page, closing(page.get_textpage()) as text:
+                    content = text.get_text_bounded()
+                    if index == 0:
+                        self.assertIn("Quiz Four", content)
+                        self.assertNotIn("Quiz Four 1", content)
+                        self.assertRegex(content, r"Name:[ \t]*_{10,}[ \t]*Date:[ \t]*_{6,}")
+                    self.assertIn("Section 1: Moving Carts", content)
 
     @unittest.skipUnless(libreoffice_path(), "LibreOffice not installed")
     def test_real_pdf(self):

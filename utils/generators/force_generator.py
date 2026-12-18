@@ -61,14 +61,14 @@ class ForceGenerator(BaseGenerator):
 
             elif flip == 2: # find acceleration
                 question = f"""A {appliedForce:.2f} Newton force accelerates a {m:.2f} kg {object1} over a surface with a
-                 coefficient of friction of {mu:.2f} .
+                 coefficient of friction of {mu:.2f}.
                 What is the net force on {object1}? What is the resulting acceleration?"""
                 answer = [netForce, a]
                 unit = [f"Net Force (N)",f"acceleration (m/s²)"]
 
             else: # flip == 3, find applied force
                 question = f"""A {m:.2f} kg {object1} accelerates at {a:.2f} m/s²
-                over a surface with a coefficient of friction of {mu:.2f} .
+                over a surface with a coefficient of friction of {mu:.2f}.
                 What is the net force on {object1}? What applied force produced this acceleration?"""
                 answer = [netForce, appliedForce]
                 unit = [f"Net Force (N)",f"Applied Force (N)"]

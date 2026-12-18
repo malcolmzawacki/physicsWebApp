@@ -3,6 +3,7 @@ from random import randint as ri
 import math
 from utils.word_lists import random_noun
 from utils.generators.base_generator import BaseGenerator
+from utils.atwood_support import KINETIC_DIRECTION
 
 
 class AtwoodGenerator(BaseGenerator):
@@ -133,7 +134,9 @@ class AtwoodGenerator(BaseGenerator):
         elif solve_for == "coefficient of friction":
             worksheet_diagram["mu_s"] = None
         return {"question": question, "answers": answer, "units": unit,
-                "diagram_data": diagram_data, "worksheet_diagram_data": worksheet_diagram}
+                "diagram_data": diagram_data, "worksheet_diagram_data": worksheet_diagram,
+                "atwood_reading": {"given": worksheet_diagram, "targets": [solve_for],
+                                   "objects": {"m1": noun1, "m2": noun2}}}
     
 
     def frictionless_half_atwood(self, solve_for = None):
@@ -201,8 +204,15 @@ class AtwoodGenerator(BaseGenerator):
            "m2": eq_nums["mass 2"] if any(question.startswith(t) for t in
                (q_template_m1_m2, q_template_m2_a, q_template_m2_Ft)) else None,
        }
+       given = dict(worksheet_diagram)
+       if any(question.startswith(t) for t in (q_template_m1_a, q_template_m2_a, q_template_a_Ft)):
+           given["acceleration"] = accel
+       if any(question.startswith(t) for t in (q_template_m1_Ft, q_template_m2_Ft, q_template_a_Ft)):
+           given["tension"] = tension
        return {"question": question, "answers": answer, "units": unit,
-               "diagram_data": diagram_data, "worksheet_diagram_data": worksheet_diagram}
+               "diagram_data": diagram_data, "worksheet_diagram_data": worksheet_diagram,
+               "atwood_reading": {"given": given, "targets": [solve_for],
+                                  "objects": {"m1": noun1, "m2": noun2}}}
 
 
     def kinetic_half_atwood(self, solve_for = None):
@@ -249,13 +259,15 @@ class AtwoodGenerator(BaseGenerator):
        
        noun1 = random_noun()
        noun2 = random_noun()
+       if noun1 == noun2:
+           noun1, noun2 = f"first {noun1}", f"second {noun2}"
        start_str1_w_m1 = f"A {m1} kg {noun1} on a table is connected by a string to "
        start_str2_w_m2 = f"a {m2} kg {noun2} hanging off the table. "
        start_str1_no_m1 = f"A {noun1} on a table is connected by a string to "
        start_str2_no_m2 = f"a {noun2} hanging off the table. "
        coeff_str = f"The coefficient of kinetic friction between the {noun1} and the table is {mu:.4f}. "
        tension_str = f"The tension in the string is {tension:.4f} Newtons. "
-       accel_str = f"The system accelerates at {accel:.4f} m/s^2. "
+       accel_str = f"The system accelerates at {accel:.4f} m/s². "
        m1_q = f"What is the mass of the {noun1}? "
        m2_q = f"What is the mass of the {noun2}? "
        mu_q = f"What is the coefficient of friction between the {noun1} and the table? "
@@ -264,11 +276,11 @@ class AtwoodGenerator(BaseGenerator):
        if solve_for == "acceleration and tension":
          question = start_str1_w_m1 + start_str2_w_m2 + coeff_str + accel_q + tension_q
          answers = [accel, tension]
-         units = ["Acceleration (m/s^2)", "Tension (Newtons)"]
+         units = ["Acceleration (m/s²)", "Tension (Newtons)"]
        elif solve_for == "acceleration and coefficient":
          question = question = start_str1_w_m1 + start_str2_w_m2 + tension_str + mu_q + accel_q
          answers = [mu, accel]
-         units = ["Coefficient of Kinetic Friction","Acceleration (m/s^2)"]
+         units = ["Coefficient of Kinetic Friction","Acceleration (m/s²)"]
        elif solve_for == "coefficient and tension":
          question = start_str1_w_m1 + start_str2_w_m2 + accel_str + mu_q + tension_q
          answers = [mu, tension]
@@ -276,7 +288,7 @@ class AtwoodGenerator(BaseGenerator):
        elif solve_for == "mass 2 and acceleration":
          question = start_str1_w_m1 + start_str2_no_m2 + coeff_str + tension_str + m2_q + accel_q
          answers = [m2, accel]
-         units = [f"{noun2} mass (kg)","Acceleration (m/s^2)"]
+         units = [f"{noun2} mass (kg)","Acceleration (m/s²)"]
        elif solve_for == "mass 2 and tension":
          question = start_str1_w_m1 + start_str2_no_m2 + coeff_str + accel_str + m2_q + tension_q
          answers = [m2, tension]
@@ -288,7 +300,7 @@ class AtwoodGenerator(BaseGenerator):
        elif solve_for == "mass 1 and acceleration":
          question = start_str1_no_m1 + start_str2_w_m2 + coeff_str + tension_str + m1_q + accel_q
          answers = [m1, accel]
-         units = [f"{noun1} mass (kg)","Acceleration (m/s^2)"]
+         units = [f"{noun1} mass (kg)","Acceleration (m/s²)"]
        elif solve_for == "mass 1 and tension":
          question = start_str1_no_m1 + start_str2_w_m2 + coeff_str + accel_str + m1_q + tension_q
          answers = [m1, tension]
@@ -305,8 +317,18 @@ class AtwoodGenerator(BaseGenerator):
        for requested, key in (("mass 1", "m1"), ("mass 2", "m2"), ("coefficient", "mu_k")):
            if requested in solve_for:
                worksheet_diagram[key] = None
-       return {"question": question, "answers": answers, "units": units,
-               "diagram_data": diagram_data, "worksheet_diagram_data": worksheet_diagram}
+       targets = solve_for.split(" and ")
+       if solve_for == "acceleration and coefficient":
+           targets.reverse()
+       return {"question": f"{KINETIC_DIRECTION} {question}", "answers": answers, "units": units,
+               "diagram_data": diagram_data, "worksheet_diagram_data": worksheet_diagram,
+               "atwood_reading": {
+                   "given": {**worksheet_diagram,
+                             **({"acceleration": accel} if "acceleration" not in solve_for else {}),
+                             **({"tension": tension} if "tension" not in solve_for else {})},
+                   "targets": targets,
+                   "objects": {"m1": noun1, "m2": noun2},
+               }}
     
 
     def generate_diagram(self, diagram_data: dict, problem_type: str, difficulty: str):
@@ -379,16 +401,15 @@ class AtwoodGenerator(BaseGenerator):
             ax.text(2.5, -2.5, 'a', color='yellow', ha='center', va='center', fontsize=12)
 
         elif "Kinetic" in problem_type:
-            mu_k = diagram_data.get("mu_k", 0)
-            ax.set_title(f"Kinetic System (a > 0, $\mu_k$ > 0)", color='white')
+            ax.set_title("Kinetic friction\n+ arrows show positive directions", color='white')
             # Kinetic friction arrow
             ax.arrow(-1.25, -0.25, -1, 0, **arrow_style)
             ax.text(-2.25, -0.5, '$f_k$', color='yellow', ha='center', va='top', fontsize=12)
-            # Acceleration arrows
+            # Positive axes. The acceleration can be zero at the sampled friction limit.
             ax.arrow(-1.25, 1.25, 1, 0, **arrow_style) # m1 right
-            ax.text(0, 1.25, 'a', color='yellow', ha='center', va='center', fontsize=12)
+            ax.text(0, 1.25, '+', color='yellow', ha='center', va='center', fontsize=12)
             ax.arrow(2.5, -3.5, 0, -1, **arrow_style) # m2 down
-            ax.text(2.5, -2.5, 'a', color='yellow', ha='center', va='center', fontsize=12)
+            ax.text(2.5, -2.5, '+', color='yellow', ha='center', va='center', fontsize=12)
 
         # 4. Clean up the plot
         ax.set_xlim(-5, 5)

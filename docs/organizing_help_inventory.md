@@ -1,7 +1,79 @@
-# Organizing-help activity and problem-type inventory
+# Activity supports and organizing-help reviews
 
 Generated from the current route catalog and generator/worksheet metadata, with
-explicit adapters for custom pages. **54 routes; 241 problem-type/mode rows.**
+explicit adapters for custom pages. **54 routes; 245 problem-type/mode rows.**
+
+## Activity supports
+
+51 activities and tools, including 27 with worksheets. Only the practice column describes the interactive page. The remaining columns are for worksheets.
+
+Unconfirmed means practice support still needs checking. A dash means the feature does not apply. General is the blank planning grid. Custom organizers use question-specific fields or steps. Original means there is no separate short version.
+
+Auto enables [term and measurement matching](student_worksheets.md#choosing-what-to-bold) where the text contains a match. Selected terms are supplied by the activity. Comparison labels stay bold while their values stay light. The text choices column covers written options. It excludes graph panels and diagrams.
+
+The [inventory tool](../tools/activity_support.py) samples two questions per worksheet topic, difficulty and target, including Mixed. A slash lists multiple observed behaviors. Sampling does not verify every random case or printed layout. Update the practice mapping when a page changes. Teacher reviews follow separately below.
+
+| Activity | Practice support | Worksheet scope | Organizer | Simpler wording | Bold cues | Text choices | Shared directions |
+|---|---|---|---|---|---|---|---|
+| Foundations / Algebra | Worked steps | — | — | — | — | — | — |
+| Foundations / Scientific Notation | Unconfirmed | — | — | — | — | — | — |
+| Foundations / Arithmetic | Unconfirmed | — | — | — | — | — | — |
+| Foundations / Vector Practice | Unconfirmed | — | — | — | — | — | — |
+| Kinematics / Relative Motion | Blank plan and hints | All | Custom plan | Yes | Auto + selected | — | Yes |
+| Kinematics / Distance & Displacement | Blank plan | All | Custom plan | Yes | Auto + selected | — | Yes |
+| Kinematics / Constant Motion | Checked fields for Constant Speed, blank plans for trips | Constant Speed | Custom fields | Yes | Auto | — | No |
+| Kinematics / Constant Motion | Checked fields for Constant Speed, blank plans for trips | Average Speed, Average Velocity, Combined Constant Motion | Custom plan | Yes | Auto + selected | — | Yes |
+| Kinematics / Accelerated Motion | Custom fields | All | Custom fields | Yes | Auto | — | Yes |
+| Kinematics / Types of Motion Graphs | Blank plan | All | Custom plan | Directions only | Selected directions | — | Yes |
+| Kinematics / Matching Motion Graphs | Blank plan | All | Custom plan | Directions only | Selected directions | — | Yes |
+| Kinematics / Projectiles | Custom organizer | All | Custom axes | Yes | Auto | — | Yes |
+| Rotation (Advanced) / Rotational Kinematics | Unconfirmed | — | — | — | — | — | — |
+| Rotation (Advanced) / Torque | Unconfirmed | — | — | — | — | — | — |
+| Dynamics / Recognizing Forces | Blank plan and interaction hints | All | Custom plan | Yes | Auto + selected | Columns | Yes |
+| Dynamics / Match the Free-Body Diagram | Blank plan and interaction hints | All | Custom plan | Directions only | Auto + selected | — | Yes |
+| Dynamics / Free-Body Diagram Builder | Blank plan and interaction hints | All | Custom plan | Directions only | Auto + selected | — | Yes |
+| Dynamics / Force and Motion Matching | Blank plan and interaction hints | Written descriptions | Custom plan | Yes | Auto + selected | Indented | Yes |
+| Dynamics / Force and Motion Matching | Blank plan and interaction hints | Dot diagrams, Mixed graph types, Position–time graphs, Velocity–time graphs | Custom plan | Yes | Auto + selected | — | Yes |
+| Dynamics / Change of State | Blank plan and interaction hints | All | Custom plan | Directions only | Auto + selected | Indented | Yes |
+| Dynamics / Net Force and Acceleration Ranking | Blank plan and ranking hints | All | Custom plan | Directions only | Selected directions | — | Yes |
+| Dynamics / Newton's Second Law | Easy fields, Medium/Hard steps | Easy | Custom fields | Yes | Auto + selected | — | No |
+| Dynamics / Newton's Second Law | Easy fields, Medium/Hard steps | Medium, Hard | Custom steps | Yes | Auto + selected | — | Yes |
+| Dynamics / Center of Mass | Blank plan | One Dimensional | Custom plan | Yes | Auto | — | Yes |
+| Dynamics / Center of Mass | Blank plan | Two Dimensional | Custom plan | Yes | Auto + selected | — | Yes |
+| Dynamics / Tension | Blank plan | All | Custom plan | Yes | Auto + selected | — | Yes |
+| Dynamics / Atwood Machines | Blank plan | All | Custom plan | Yes | Auto + selected | — | Yes |
+| Dynamics / Inclined Planes | Blank plan | All | Custom plan | Yes | Auto + selected | — | Yes |
+| Dynamics / Centripetal Force | Blank plan | All | Custom plan | Yes | Auto + selected | — | Yes |
+| Momentum / Momentum Comparisons | Blank plan and hints | All | Custom plan | Yes | Labels and directions | Indented | Yes |
+| Momentum / Collision Comparisons | Blank plan and hints | All | Custom plan | Yes | Labels and directions | Indented | Yes |
+| Momentum / Impulse and Momentum Change Table | Blank plan and hints | All | Custom plan | Directions only | Table values and directions | — | Yes |
+| Momentum / Hit and Stick Momentum Ledger | Blank plan and hints | All | Custom plan | Directions only | Table values and directions | — | Yes |
+| Momentum / Impulse from Force-Time Graphs | Blank plan and hints | All | Custom plan | Directions and prompts | Selected directions | Indented | Yes |
+| Momentum / Momentum | Custom fields | All | Custom fields | Yes | Auto / Auto + selected | — | No |
+| Momentum / Impulse | Blank plan | Change in Momentum (Multiple Choice) | Custom plan | Directions only | Auto + selected | Indented | Yes |
+| Momentum / Impulse | Blank plan | Change in Momentum (Easy), Change in Momentum (Medium), Change in Momentum (Hard), Impulse (Medium), Impulse (Hard) | Custom plan | Yes | Auto + selected | — | Yes |
+| Momentum / Impulse | Blank plan | Impulse (Easy) | Custom plan | Yes | Auto + selected | — | No |
+| Momentum / Collisions | Blank plan | All | Custom plan | Yes | Auto + selected | — | Yes |
+| Energy / Types of Energy | Custom fields | — | — | — | — | — | — |
+| Energy / Conservation of Energy | Custom organizer | — | — | — | — | — | — |
+| Energy / Thermal Energy | Custom organizer | — | — | — | — | — | — |
+| Energy / Friction and Distance | Custom organizer | — | — | — | — | — | — |
+| ⚡Electricity⚡ / Static Electricity / Charging by Friction | Unconfirmed | — | — | — | — | — | — |
+| ⚡Electricity⚡ / Static Electricity / Charging by Conduction | Unconfirmed | — | — | — | — | — | — |
+| ⚡Electricity⚡ / Static Electricity / Charging by Induction | Unconfirmed | — | — | — | — | — | — |
+| ⚡Electricity⚡ / Current Electricity / Circuit Fundamentals | Custom organizer | — | — | — | — | — | — |
+| ⚡Electricity⚡ / Current Electricity / Series and Parallel Circuits | Custom organizer | — | — | — | — | — | — |
+| Waves / Wave Properties | Custom fields | — | — | — | — | — | — |
+| Waves / Harmonics | Unconfirmed | — | — | — | — | — | — |
+| Waves / deciBel Scale | Unconfirmed | — | — | — | — | — | — |
+| Chemistry / Compound Names Practice | Unconfirmed | — | — | — | — | — | — |
+| Chemistry / Compound Formula Explorer | Unconfirmed | — | — | — | — | — | — |
+| Chemistry / Stoichiometry Practice | Unconfirmed | — | — | — | — | — | — |
+| Chemistry / Stoichiometry Explorer | Unconfirmed | — | — | — | — | — | — |
+| Labs / Roulette | Unconfirmed | — | — | — | — | — | — |
+| Labs / Reverse Engineering | Unconfirmed | — | — | — | — | — | — |
+
+## Organizing-help review details
 
 A blank **Review** or **Findings / next work** cell means **not yet evaluated for
 organizing help**. Discovery is not review, migration, or proof of readiness.
@@ -256,6 +328,10 @@ Route: `utils.worksheet_ui:render_forces_worksheet` ([page](../utils/worksheet_u
 | Inclined Planes / Static Incline | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 | Inclined Planes / Frictionless Incline | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 | Inclined Planes / Kinetic Friction Incline | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Centripetal Force / Vertical Circle on a String | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Centripetal Force / Cart on a Vertical Loop | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Centripetal Force / Conical Pendulum | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
+| Centripetal Force / Flat Curve with Friction | [worksheet catalog](../utils/worksheet_ui.py) |  |  |
 
 ## Dynamics / Recognizing Forces
 
@@ -330,7 +406,7 @@ Route: `file:app_pages/1_2.1_Forces.py::newtons_2nd` ([page](../app_pages/1_2.1_
 
 | Problem type / mode | Discovery source | Review | Findings / next work |
 |---|---|---|---|
-| Newton's Second Law | [generator metadata](../utils/generators/force_generator.py) | Enabled; Easy only; teacher checked | Net force/mass/acceleration organizer enabled for all three Easy targets and Mixed. All 300 integer mass/acceleration/target combinations match displayed facts and answers; target bindings, exports, independent forms, scoring, progression, and Medium/Hard exclusions checked. Friction branches require applied/net-force roles, explicit surface/direction/gravity assumptions, and a separate review. See current_state.md#newtons-second-law-easy-review. Reviewed 2026-10-12. Teacher confirmed intended behavior on 2026-10-12. |
+| Newton's Second Law | [generator metadata](../utils/generators/force_generator.py) | Enabled at all levels. Teacher checked Easy. | The 2026-10-12 Easy review covered all three targets and Mixed, including 300 integer combinations, target bindings, exports, independent forms, scoring and progression. Medium and Hard were excluded from that review. They now have a [separate friction organizer](current_state.md#newtons-second-law-multi-step-prototype) with given quantities and intermediate steps. |
 
 ## Dynamics / Center of Mass
 

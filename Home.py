@@ -7,6 +7,7 @@ from config import AUTHOR_MODE
 from utils.session_progress import render_session_controls, render_session_progress
 from utils.progress_storage import render_progress_storage
 from utils.calculator_ui import render_calculator
+from utils.worksheet_author import render_author_access
 st.set_page_config(page_title="Physics Practice", layout="wide")
 
 COURSE_LEVELS = (
@@ -306,6 +307,23 @@ def validate_activity_handlers() -> list[str]:
     return errors
 
 
+def apply_worksheet_settings():
+    st.session_state.worksheet_simple_text = st.session_state.reading_simple
+    st.session_state.worksheet_bold_info = st.session_state.reading_bold
+
+
+@st.dialog("Worksheet settings")
+def worksheet_settings():
+    st.write("These reading options apply to all worksheets in this session.")
+    with st.form("worksheet_reading_options"):
+        st.checkbox("Use simpler wording", key="reading_simple", value=st.session_state.get("worksheet_simple_text", False),
+                    help="Uses a shorter version where one has been written for the activity.")
+        st.checkbox("Bold key information", key="reading_bold", value=st.session_state.get("worksheet_bold_info", False),
+                    help="Highlights measurements, physics terms and clues selected for the activity.")
+        if st.form_submit_button("Apply settings", type="primary", on_click=apply_worksheet_settings):
+            st.rerun()
+
+
 with st.sidebar:
     st.header("Directory")
     render_session_controls()
@@ -328,6 +346,9 @@ with st.sidebar:
     )
     if AUTHOR_MODE:
         st.warning("AUTHOR MODE ENABLED")
+    else:
+        render_author_access()
+    open_settings = st.button("Worksheet settings", width="stretch")
 
     if st.session_state.router_section == "root":
         st.subheader("Main areas")
@@ -417,3 +438,6 @@ render_calculator()
 # The fragment also handles expiry and cross-tab changes while a page sits open.
 with st.sidebar:
     render_progress_storage()
+
+if open_settings:
+    worksheet_settings()

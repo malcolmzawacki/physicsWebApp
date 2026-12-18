@@ -16,7 +16,7 @@ FLAT_CURVE = "Flat Curve with Friction"
 VERTICAL_POSITIONS = {"top": 1, "bottom": -1, "side": 0}
 
 
-def _problem(prompt, answer, unit, explanation, equation, **diagram):
+def _problem(prompt, answer, unit, explanation, equation, *, givens, target, **diagram):
     return {
         "question": rf"{prompt} Use $g = {GRAVITY}\ \mathrm{{m/s^2}}$.",
         "answers": [round(answer, 6)],
@@ -24,6 +24,7 @@ def _problem(prompt, answer, unit, explanation, equation, **diagram):
         "explanation": explanation,
         "solution_equations": [equation],
         "diagram_data": diagram,
+        "extras": {"circular_motion": {"givens": givens, "target": target}},
     }
 
 
@@ -94,6 +95,8 @@ class CentripetalForceGenerator(BaseGenerator):
                 sqrt(GRAVITY * radius), "m/s",
                 f"At the threshold, the {force_name} is zero. Weight alone supplies the inward force.",
                 r"mg=\frac{mv_{\min}^2}{r}\quad\Longrightarrow\quad v_{\min}=\sqrt{gr}",
+                givens={"Path radius": f"{radius} m"},
+                target=f"minimum speed at the top to {condition}",
                 **diagram,
             )
 
@@ -118,6 +121,8 @@ class CentripetalForceGenerator(BaseGenerator):
                 mass * (speed**2 / radius - inward_weight * GRAVITY), "N", explanation,
                 balance + rf"\quad\Longrightarrow\quad {symbol}=\frac{{mv^2}}{{r}}"
                 + {1: "-mg", 0: "", -1: "+mg"}[inward_weight],
+                givens={"Mass": f"{mass} kg", "Path radius": f"{radius} m", "Speed": f"{speed} m/s"},
+                target=force_name,
                 **diagram,
             )
 
@@ -127,6 +132,9 @@ class CentripetalForceGenerator(BaseGenerator):
             f"{prompt} The {force_name} {location} is {force} N. Find its speed there.",
             sqrt(radius * (force / mass + inward_weight * GRAVITY)), "m/s", explanation,
             balance + rf"\quad\Longrightarrow\quad v=\sqrt{{\frac{{({symbol}{weight_term})r}}{{m}}}}",
+            givens={"Mass": f"{mass} kg", "Path radius": f"{radius} m",
+                    force_name.capitalize(): f"{force} N"},
+            target="speed",
             **diagram,
         )
 
@@ -143,6 +151,8 @@ class CentripetalForceGenerator(BaseGenerator):
                 "Use inverse tangent in degree mode to find the angle.",
                 r"\tan\theta=\frac{v^2}{rg}\quad\Longrightarrow\quad"
                 r"\theta=\tan^{-1}\!\left(\frac{v^2}{rg}\right)",
+                givens={"Path radius": f"{radius:g} m", "Speed": f"{speed:g} m/s"},
+                target="string angle from the vertical",
                 angle=None,
             )
 
@@ -156,6 +166,8 @@ class CentripetalForceGenerator(BaseGenerator):
                 mass * GRAVITY / cos(theta), "N",
                 "The vertical component of tension balances the bob's weight.",
                 r"T\cos\theta=mg\quad\Longrightarrow\quad T=\frac{mg}{\cos\theta}",
+                givens={"Angle from the vertical": f"{angle}°", "Mass": f"{mass:g} kg"},
+                target="string tension",
                 angle=angle,
             )
 
@@ -166,8 +178,11 @@ class CentripetalForceGenerator(BaseGenerator):
         explanation = ("The path radius is the horizontal projection of the string. "
                        "Dividing the inward force equation by the vertical balance eliminates tension.")
         relation = r"r=L\sin\theta,\quad v=\sqrt{rg\tan\theta}"
-        return _problem(f"{distance_prompt} Find the bob's speed.", speed, "m/s",
-                        explanation, relation, angle=angle)
+        return _problem(
+            f"{distance_prompt} Find the bob's speed.", speed, "m/s", explanation, relation,
+            givens={"Angle from the vertical": f"{angle}°", "String length": f"{length:g} m"},
+            target="speed", angle=angle,
+        )
 
     def flat_curve(self, *, solve_for):
         radius = 5 * random.randint(5, 20)
@@ -181,6 +196,8 @@ class CentripetalForceGenerator(BaseGenerator):
                 "At the speed limit before sliding, static friction reaches its maximum. "
                 "The normal force on the flat road equals the car's weight.",
                 r"\frac{mv_{\max}^2}{r}=\mu_s mg\quad\Longrightarrow\quad v_{\max}=\sqrt{\mu_s gr}",
+                givens={"Path radius": f"{radius} m", "Coefficient of static friction": f"{coefficient:g}"},
+                target="maximum speed before sliding",
             )
 
         speed = random.randint(8, int(sqrt(0.8 * GRAVITY * radius)))
@@ -193,6 +210,8 @@ class CentripetalForceGenerator(BaseGenerator):
                 mass * speed**2 / radius, "N",
                 "Static friction points inward and supplies the net radial force.",
                 r"f_s=\frac{mv^2}{r}",
+                givens={"Path radius": f"{radius} m", "Speed": f"{speed} m/s", "Mass": f"{mass} kg"},
+                target="magnitude of the actual static friction force",
             )
         return _problem(
             f"{prompt} Find the minimum coefficient of static friction required to avoid sliding.",
@@ -200,6 +219,8 @@ class CentripetalForceGenerator(BaseGenerator):
             "At the minimum coefficient, the maximum available static friction just supplies "
             "the required inward force. The normal force equals the car's weight.",
             r"\frac{mv^2}{r}=\mu_{s,\min}mg\quad\Longrightarrow\quad\mu_{s,\min}=\frac{v^2}{gr}",
+            givens={"Path radius": f"{radius} m", "Speed": f"{speed} m/s"},
+            target="minimum coefficient of static friction required to avoid sliding",
         )
 
     def generate_diagram(self, diagram_data, problem_type, difficulty):

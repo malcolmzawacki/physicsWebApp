@@ -1,5 +1,4 @@
 """CommonMark blocks and inline formatting rendered as native Word content."""
-import re
 from urllib.parse import urlsplit
 from markdown_it import MarkdownIt
 from docx.oxml import OxmlElement
@@ -8,6 +7,7 @@ from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.shared import Inches, Pt
 from docx.table import _Cell
 from xtrct_docs.word_math import office_math
+from xtrct_docs.print_styles import style_grid
 
 
 def inline_math(state, silent):
@@ -60,7 +60,23 @@ def parser():
     return md
 
 
-def render_inline(paragraph, tokens):
+# Apply emphasis after CommonMark parsing so signs, links, math and list
+# numbering never become formatting delimiters or change the source text.
+def _emphasize(paragraph, text, italic, strike, emphasis):
+    def append(value, bold):
+        if value:
+            run = paragraph.add_run(value)
+            run.bold, run.italic, run.font.strike = bold, bool(italic), bool(strike)
+
+    start = 0
+    for match in emphasis.finditer(text):
+        append(text[start:match.start()], False)
+        append(match.group(), True)
+        start = match.end()
+    append(text[start:], False)
+
+
+def render_inline(paragraph, tokens, *, emphasis=None):
     bold = italic = strike = 0
     link = None
     for token in tokens:
@@ -87,6 +103,9 @@ def render_inline(paragraph, tokens):
         elif kind == "image":
             raise ValueError("Markdown images are not fetched; provide diagram_data and a renderer for worksheet images")
         elif kind in ("text", "code_inline", "softbreak", "hardbreak"):
+            if emphasis and kind == "text" and not bold and link is None:
+                _emphasize(paragraph, token.content, italic, strike, emphasis)
+                continue
             run = paragraph.add_run(" " if kind == "softbreak" else "" if kind == "hardbreak" else token.content)
             if kind == "hardbreak": run.add_break()
             run.bold, run.italic, run.font.strike = bool(bold), bool(italic), bool(strike)
@@ -119,7 +138,7 @@ def numbering(part, ordered, start):
     return instance.numId
 
 
-def add_markdown(cell, text, first=None):
+def add_markdown(cell, text, first=None, *, emphasis=None, paragraph_style=None):
     previous = {p._p for p in cell.paragraphs}
     tokens = parser().parse(text)
     paragraph = first
@@ -135,7 +154,8 @@ def add_markdown(cell, text, first=None):
         nonlocal available_first, item_pending
         current = available_first if available_first is not None else cell.add_paragraph()
         available_first = None
-        if style: current.style = style
+        if style or paragraph_style:
+            current.style = style or paragraph_style
         if lists:
             current.paragraph_format.left_indent = Inches(.25 * len(lists))
             if item_pending:
@@ -163,7 +183,7 @@ def add_markdown(cell, text, first=None):
             paragraph = new_paragraph("Heading " + str(min(9, int(token.tag[1:]) + 1)) if kind == "heading_open" else None)
         elif kind == "inline":
             if paragraph is None: paragraph = new_paragraph()
-            render_inline(paragraph, token.children or [])
+            render_inline(paragraph, token.children or [], emphasis=emphasis)
         elif kind in ("fence", "code_block"):
             paragraph = new_paragraph()
             run = paragraph.add_run(token.content.rstrip("\n")); run.font.name = "Consolas"; run.font.size = Pt(10)
@@ -176,7 +196,6 @@ def add_markdown(cell, text, first=None):
             table_width = (cell.width or Inches(5.5)) if isinstance(cell, _Cell) else (
                 cell.sections[-1].page_width - cell.sections[-1].left_margin - cell.sections[-1].right_margin)
             table = cell.add_table(rows=0, cols=0)
-            table.style = "Table Grid"
         elif kind == "thead_open": header = True
         elif kind == "thead_close": header = False
         elif kind == "tr_open":
@@ -188,14 +207,13 @@ def add_markdown(cell, text, first=None):
             paragraph = row.cells[cell_index].paragraphs[0]
             style = token.attrGet("style") or ""
             paragraph.alignment = 2 if "right" in style else 1 if "center" in style else 0
-            if header:
-                shading = OxmlElement("w:shd"); shading.set(qn("w:fill"), "E6E6E6"); row.cells[cell_index]._tc.get_or_add_tcPr().append(shading)
             cell_index += 1
         elif kind == "table_close":
             width = int(table_width / max(1, len(table.columns)))
             for column in table.columns: column.width = width
             for row in table.rows:
                 for table_cell in row.cells: table_cell.width = width
+            style_grid(table)
             paragraph = cell.add_paragraph(); table = None
         elif kind == "hr":
             paragraph = new_paragraph()
@@ -213,7 +231,7 @@ def add_markdown(cell, text, first=None):
     return cell.paragraphs[-1]
 
 
-def add_question(cell, text, number):
+def add_question(cell, text, number, *, emphasis=None):
     first = cell.paragraphs[0]
     first.add_run(f"{number}. ")
     # First-line indentation is often an f-string artifact, not a code block.
@@ -224,4 +242,4 @@ def add_question(cell, text, number):
         indent = min((len(line) - len(line.lstrip()) for line in nonblank), default=0)
         if indent >= 8:
             lines = [lines[0], *[line[indent:] if line.strip() else "" for line in lines[1:]]]
-    return add_markdown(cell, "\n".join(lines), first)
+    return add_markdown(cell, "\n".join(lines), first, emphasis=emphasis)

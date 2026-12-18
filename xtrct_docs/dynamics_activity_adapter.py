@@ -42,14 +42,16 @@ def _panels(spec, problem_type=None, difficulty=None):
                 for force, dx, dy, symbol in forces:
                     if force:
                         length = 2.05*force/spec["scale"]
+                        # A 10 N arrow on a 60 N board is only a few points long.
                         ax.annotate("", xy=(dx*length,dy*length), xytext=(0,0),
-                                    arrowprops=dict(arrowstyle="-|>",color="black",lw=1,mutation_scale=9))
-                        ax.text(dx*2.5,dy*2.45,symbol,fontsize=8.5,ha="center",va="center")
-                ax.plot(0,0,"ko",markersize=3)
+                                    arrowprops=dict(arrowstyle="-|>",color="black",lw=.85,
+                                                    shrinkA=0,shrinkB=0,mutation_scale=6))
+                        ax.text(dx*(length+.42),dy*(length+.42),symbol,fontsize=8.5,ha="center",va="center")
+                ax.plot(0,0,"ko",markersize=2)
                 ax.text(.5,-.13,f'P = {data["push"]} N right\nT = {data["pull"]} N left',
                         transform=ax.transAxes,ha="center",va="top",fontsize=8.5)
-            elif kind == "forces" and columns == 4:
-                # Draw at final print size so labels stay readable in four-across rows.
+            elif kind == "forces":
+                # Draw at print size for both reference diagrams and four-across choices.
                 ax.set(xlim=(-2.6,2.6),ylim=(-2.05,2.05),aspect="equal")
                 for item in data:
                     dx,dy = diagrams.DIRECTIONS[item["direction"]]
@@ -60,7 +62,7 @@ def _panels(spec, problem_type=None, difficulty=None):
                     x,y = dx*length+ox,dy*length+oy
                     ax.annotate("",xy=(x,y),xytext=(ox,oy),
                         arrowprops=dict(arrowstyle="-|>",color="black",lw=1,mutation_scale=9))
-                    label_x = (-.34 if ox < 0 else .34) if dy else x/2
+                    label_x = (-.34 if ox < 0 else .34) if dy else dx*1.25
                     label_y = y if dy else (.35 if (oy > 0 or (not oy and dx > 0)) else -.35)
                     ax.text(label_x, label_y,
                         diagrams.SHORT_LABELS[item["force"]],fontsize=8.5,color="black",
@@ -69,9 +71,7 @@ def _panels(spec, problem_type=None, difficulty=None):
                 if not data:
                     ax.text(0,-.7,"No forces",fontsize=8.5,ha="center")
             else:
-                if kind == "forces":
-                    png = diagrams.render_force_diagram(tuple(diagrams.ForceArrow(**a) for a in data))
-                elif kind == "change":
+                if kind == "change":
                     png = change.render_change_diagram(change.ForceState(**data))
                 else:
                     history = next(m for m in motion.MOTIONS if m.id == data["id"])
@@ -124,16 +124,17 @@ class ConceptualWorksheet(BaseGenerator):
         if problem_type not in self.get_problem_types() or difficulty != "Standard":
             raise ValueError("Unsupported conceptual worksheet request")
         panels, spec, case_id = [], {}, None
+        choices = []
         if self.family == "recognize":
             case = self._pick(problem_type, recognize.available_scenarios(problem_type))
             case_id = case.id
-            prompt = case.situation + f"\nWhich forces act on {case.target}? Select all that apply, or write none."
+            prompt = case.situation + f"\nTarget: {case.target}."
 
             answer = "; ".join(f"{chr(65+i)}: {label}" for i,(key,label) in enumerate(recognize.FORCE_LABELS.items()) if key in case.forces) or "None"
         elif self.family in ("match", "builder"):
             case = self._pick(problem_type, diagrams.available_cases(problem_type))
             case_id = case.id
-            prompt = case.prompt + f"\n{'Choose' if self.family == 'match' else 'Draw and label'} the free-body diagram for {case.scenario.target}. Compare opposing lengths along the same axis; exact ratios are not required."
+            prompt = case.prompt + f"\nTarget: {case.scenario.target}."
             if self.family == "match":
                 spec["columns"] = 4
                 options = diagrams.make_options(case)
@@ -148,12 +149,11 @@ class ConceptualWorksheet(BaseGenerator):
             case_id = case.id
             options = motion.make_options(case)
             spec["options"] = [m.id for m in options]
-            prompt = case.prompt + "\nSelect ALL motion histories compatible with the forces. Arrow lengths are relative; compare forces on the same axis."
+            prompt = case.prompt.removesuffix(" Its initial velocity is not supplied.")
             panels = [dict(kind="forces", data=[asdict(a) for a in case.arrows], label="Given forces")]
             if display == "Written descriptions":
-                prompt += "\n" + "\n".join(f"{LETTERS[i]}. {m.description(case.axis)}" for i,m in enumerate(options))
+                choices = [f"{LETTERS[i]}. {m.description(case.axis)}" for i,m in enumerate(options)]
             else:
-                prompt += "\nDots mark equal time intervals." if display == "Dot diagrams" else "\nGraphs use positive right/up."
                 for i,m in enumerate(options):
                     panels.append(dict(kind="dots" if display == "Dot diagrams" else "graph",
                         data=dict(id=m.id,axis=case.axis,graph=None if display == "Dot diagrams" else motion.graph_kind(display,i,0)), label=LETTERS[i]))
@@ -163,20 +163,22 @@ class ConceptualWorksheet(BaseGenerator):
             case_id = case.id
             options = change.make_options(case)
             spec["options"] = [asdict(o) for o in options]
-            prompt = "A cart stays on a level frictionless track; air resistance is ignored. " + case.motion + " " + case.request
-            prompt += " Change exactly one interaction. Select ALL valid changes.\n" + "\n".join(f"{LETTERS[i]}. {change.change_description(case.initial,o)}" for i,o in enumerate(options))
+            prompt = case.motion + " " + case.request
+            choices = [f"{LETTERS[i]}. {change.change_description(case.initial,o)}" for i,o in enumerate(options)]
             panels = [dict(kind="change",data=asdict(case.initial),label="")]
             answer = "; ".join(LETTERS[i] for i,o in enumerate(options) if change.accepted(case,o)) + ": " + change.explanation(case)
         else:
             quantity, comparison, masses, ties = problem_type.split(" / ")
             cases = ranking.make_board(quantity,comparison,masses,ties == "With ties")
             spec["columns"] = 4
-            prompt = f"Rank {quantity.lower()} by {comparison.lower()}, greatest to least. Equal values tie. Right is positive. The carts stay on level frictionless tracks; air resistance is ignored. P is a rightward push; T is a leftward rope pull; N and W balance vertically. All panels share one arrow scale."
+            prompt = "Ranking: __________________________"
             panels = [dict(kind="rank",data=asdict(c),label=LETTERS[i]) for i,c in enumerate(cases)]
             spec["scale"] = max(max(c.push,c.pull,10*c.mass) for c in cases)
             answer = ranking.ranking_text(ranking.expected_groups(cases,quantity,comparison))
         spec.update(panels=panels, case_id=case_id)
         result = dict(question=prompt.replace("\n", "  \n"), answers=[answer], units=["Answer"], worksheet_case=spec)
+        if choices:
+            result["worksheet_parts"] = [{"prompt": "", "choices": choices, "stacked": True}]
         if self.family == "recognize":
             result["print_option_columns"] = [[f"{chr(65+i)}. {label}" for i,label in enumerate(recognize.FORCE_LABELS.values())][:4],
                                               [f"{chr(65+i)}. {label}" for i,label in enumerate(recognize.FORCE_LABELS.values())][4:]]

@@ -143,9 +143,10 @@ Motion's Constant Speed subtype, Momentum, Wave Properties, and Circuit
 Fundamentals' Single Resistor subtype, Newton's Second Law on Easy, all four Energy Basics families,
 all three Conservation of Energy families, and all three Thermal Energy families. Medium/Hard Forces and the other
 current-electricity activities use the grouped given/calculated organizers described below.
-Other Constant Motion subtypes, Impulse,
-Collisions and additional network tasks do not inherit
-support from their neighbors.
+Other Constant Motion subtypes have ungraded planning fields, as do Relative
+Motion, Distance & Displacement and both graph activities. See the
+[Kinematics organizer list](student_worksheets.md#kinematics). Impulse,
+Collisions and additional network tasks do not inherit checked setup.
 
 Students enter numbers, `?` for the requested quantity, and case-insensitive `x`
 for neither provided nor requested. Each panel has an independent form: Tab moves
@@ -400,7 +401,11 @@ organizing help: the generated payload must identify its actual targets even whe
 the selection was Mixed or the task has fixed outputs.
 
 Kinematics, Dynamics and Momentum offer [student PDF worksheets](student_worksheets.md)
-through `utils/worksheet_ui.py`. Momentum includes all eight practice activities.
+through `utils/worksheet_ui.py`. Dynamics includes all twelve practice activities,
+with dedicated organizers, shorter wording and optional emphasis. Momentum
+includes all eight practice activities with dedicated organizers and reading
+options. The [activity inventory](organizing_help_inventory.md) distinguishes
+checked practice fields, ungraded planning space and worksheet support.
 Instructor Word export remains available separately.
 
 ## Validation and evidence limits

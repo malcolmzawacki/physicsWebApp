@@ -36,8 +36,8 @@
     "notes": "Voltage/current/resistance targets at all three difficulties reviewed; 507 curated cases match displayed givens, diagram, units, setup, and answers. Shared three-role profile and custom-page payload/question-ID adapter enabled; separate forms, scoring, feedback, resets, cancellable automatic progression, and unsupported subtype checks passed. Custom messages persist across reruns. Correct calculation is optional with a five-second cancellable countdown; wrong calculation stays visible until New Question (Circuit) or settings change. Other focused relationship tasks, circuit networks, and export organizers explicitly deferred. Route renamed Circuit Fundamentals; Single Resistor scope is unchanged. See current_electricity_ohms_law.md. Updated 2026-10-12."
   },
   "Dynamics / Newton's Second Law / Newton's Second Law": {
-    "status": "Enabled; Easy only; teacher checked",
-    "notes": "Net force/mass/acceleration organizer enabled for all three Easy targets and Mixed. All 300 integer mass/acceleration/target combinations match displayed facts and answers; target bindings, exports, independent forms, scoring, progression, and Medium/Hard exclusions checked. Friction branches require applied/net-force roles, explicit surface/direction/gravity assumptions, and a separate review. See current_state.md#newtons-second-law-easy-review. Reviewed 2026-10-12. Teacher confirmed intended behavior on 2026-10-12."
+    "status": "Enabled at all levels. Teacher checked Easy.",
+    "notes": "The 2026-10-12 Easy review covered all three targets and Mixed, including 300 integer combinations, target bindings, exports, independent forms, scoring and progression. Medium and Hard were excluded from that review. They now have a [separate friction organizer](current_state.md#newtons-second-law-multi-step-prototype) with given quantities and intermediate steps."
   },
   "Energy / Types of Energy / Elastic Potential Energy": {
     "status": "Enabled; teacher checked for current scope",

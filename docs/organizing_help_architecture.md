@@ -35,11 +35,13 @@ same values and target used to write the prompt. `expected_entries` translates
 statuses to the student-facing ? and x markers. The compatibility `setup_expected`
 map remains on accelerated-motion payloads, derived from the new source.
 
-The workspace reads profile roles dynamically and renders nothing without setup
-metadata. Constant Speed is enabled
-within Constant Motion; other Constant Motion branches remain unsupported and
-show no organizing-help panel. Explicit checking, independent grading, and session-local
-state behavior are unchanged.
+Constant Speed uses checked setup fields. The other Constant Motion branches,
+Distance & Displacement, Relative Motion and both motion graph activities use
+[`planning_workspace.py`](../utils/planning_workspace.py) for ungraded notes.
+Question-specific keys clear notes on advancement. Each activity supplies
+caption and field-label groups to practice and to the worksheet's
+`worksheet_organizer`. Only labels go into print. See the
+[Kinematics coverage table](student_worksheets.md#kinematics).
 
 Migrated solve-for catalog entries declare `quantity_roles`.
 The dispatcher checks that explicit selections agree with the generated target.
@@ -62,14 +64,14 @@ Use these design considerations when extending coverage to new branches.
 | Page/activity | Design considerations |
 |---|---|
 | Accelerated Motion | Migrated; keep schema, prompt, equation, and target checks in regression coverage. |
-| Constant Motion | Constant Speed metadata/equations ready; average and combined variants need leg-specific distance/displacement and time roles, and explicit totals. |
+| Constant Motion | Constant Speed checks setup. Average and combined trips have leg and total fields for planning. |
 | Vectors and Displacement | Separate magnitudes, signed components, directions, and path legs; review which tasks need component tables rather than scalar fields. |
 | Relative Motion | Define observer/reference-frame and object roles; distinguish signed component and magnitude conventions. |
 | Projectiles | Add axis and event roles; identify shared time and implied components; document sign convention and gravity assumptions. |
 | Rotational Motion | Add angular definitions/units and separate profiles; do not reuse linear identities for a/vi/vf. |
 | Torque | Define force, lever arm, angle, and sign conventions; qualitative ranking needs its own assistance design. |
-| Forces | Separate net/applied/normal/friction/tension/weight; add body and system context. Tension, incline, Atwood, and center-of-mass branches need their own profiles and prompt metadata. |
-| Momentum and Impulse | Add object and before/after roles; distinguish impulse, momentum, change in momentum, and contact time. Collision and multipart targets require explicit target lists. |
+| Forces | Newton's Second Law uses checked fields and steps. The other eleven activities offer blank plans tailored to the bodies, axes, interactions or diagrams in the question. Keep those notes separate from grading. |
+| Momentum and Impulse | Momentum retains checked fields. The other seven activities use ungraded plans for object and phase, signed changes, contact time or graph area. The worksheet uses the same blank fields. |
 | Energy | Separate energy type and state, work, power, thermal loss, distance, and height; avoid assuming every internally computed intermediate is given. |
 | Waves | Review harmonics and sound-level quantities separately from Wave Properties. |
 | Static Electricity | Numeric Coulomb/field cases need charge and object roles; friction, conduction, and induction sequence/sign activities need a different organizing interaction. |

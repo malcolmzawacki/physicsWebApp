@@ -118,7 +118,11 @@ test_energy_setup.py under
 tools/. Browser/manual review is needed for actual keyboard behavior, alignment,
 small screens, and assistive technology; AppTest checks alone are not equivalent.
 
-After a status/type/route change:
+When practice support changes, update the practice mapping in
+[`tools/activity_support.py`](../tools/activity_support.py). The worksheet
+columns come from sampled questions. Keep teacher review decisions in the
+separate review ledger. Rebuild and check the inventory after changing
+supports, problem types or routes.
 
 ```text
 python tools/build_organizing_inventory.py

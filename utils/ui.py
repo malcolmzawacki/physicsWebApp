@@ -283,6 +283,13 @@ class Interface:
         equations = kwargs.get("equations", self.state.get("show_equations") is not False)
         self.unified_question_options(equations)
         available_features = self.get_current_problem_features()
+        if planner := kwargs.get("planner"):
+            from utils.planning_workspace import render_planning_workspace
+            payload = self.state.get("payload")
+            groups = planner({**payload.extras, "diagram_data": payload.diagram_data,
+                              "difficulty": self.state.get("difficulty"),
+                              "units": payload.units, "problem_type": self.state.get("problem_type")})
+            render_planning_workspace(self.state, groups)
         timer = kwargs.get("timer", available_features.get("time_limit", available_features.get("timer", 3)))
         if timer is None:
             timer = 3

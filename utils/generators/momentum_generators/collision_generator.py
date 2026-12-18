@@ -67,11 +67,19 @@ class CollisionGenerator(BaseGenerator):
             faster, slower = (object1, object2) if abs(v1) > abs(v2) else (object2, object1)
             event = f"The {faster} catches up to and hits the {slower}."
 
-        question = (
-            f"Take right as positive. A {m1} kg {object1} has a velocity of {v1} m/s "
+        worksheet_question = (
+            f"A {m1} kg {object1} has a velocity of {v1} m/s "
             f"and a {m2} kg {object2} has a velocity of {v2} m/s. {event} "
         )
+        question = "Take right as positive. " + worksheet_question
+        simple_lines = [
+            f"The {m1} kg {object1} starts at {v1} m/s.",
+            f"The {m2} kg {object2} starts at {v2} m/s.",
+            event,
+        ]
         if collision_type == "Elastic Collision":
+            worksheet_question += f"Afterward, the {object1} has a velocity of {v1_p} m/s."
+            simple_lines.append(f"The first object has a final velocity of {v1_p} m/s.")
             question += (
                 f"After the elastic collision, the {object1} has a velocity of {v1_p} m/s. "
                 f"What is the final velocity of the {object2}?"
@@ -88,6 +96,7 @@ class CollisionGenerator(BaseGenerator):
             givens["v1 final (m/s)"] = v1_p
             target = "v2 final (m/s)"
         return {"question": question, "answers": [answer], "units": [unit],
+                "worksheet_question": worksheet_question.strip(), "simple_question": "  \n".join(simple_lines),
                 "extras": {"givens": givens, "requested": target}}
 
     def stored_metadata(self) -> dict[str, dict]:

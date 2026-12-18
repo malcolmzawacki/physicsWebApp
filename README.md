@@ -12,7 +12,7 @@ The rest are reference material to open when working on a particular feature.
 | Where is the site heading, and what should we work on next? | [Project roadmap](docs/project_roadmap.md) — educational direction, architectural direction, ordered queue, and future candidates | That a proposed feature is implemented |
 | What works today, and what are the known limits? | [Current state](docs/current_state.md) — implemented scope and verification limits | Future priorities or a complete implementation reference |
 | How do we update a family consistently? | [Site update process](docs/site_update_process.md) — work stages, review criteria, and documentation ownership | That a family has passed those stages |
-| Which activities have been reviewed for organizing help? | [Organizing-help inventory](docs/organizing_help_inventory.md) — generated coverage list, linked to the review ledger and family notes | Readiness of every difficulty, target, or random branch |
+| Which supports are available by activity? | [Practice and worksheet supports](docs/organizing_help_inventory.md#activity-supports) and organizing-help reviews | Readiness of every random branch |
 | How is the app structured? | [Architecture](docs/architecture.md) — high-level code map; [payload contract](docs/problem_payload.md) and [organizing-help architecture](docs/organizing_help_architecture.md) for specific contracts | A replacement for current-state status or source verification |
 | How do student worksheets work? | [Student worksheets](docs/student_worksheets.md) — controls, export setup, and verification | Automatic export support for every practice activity |
 
@@ -50,7 +50,8 @@ these documents. Earlier audits are available in Git history.
 
 - Follow the [application flow](docs/architecture.md) and [generator conventions](docs/generator_conventions.md).
   In PowerShell, set `$env:APP_AUTHOR_MODE = "1"` before launch for local diagnostics.
-  Keep author mode disabled in production.
+  Leave `APP_AUTHOR_MODE` off in production. For private Word downloads and title editing,
+  use [worksheet author access](docs/student_worksheets.md#worksheet-author-access).
 - For generator changes run `python tools/validate_payloads.py` and
   `python tools/check_prompt_answer_consistency.py`. Use the
   [CI workflow](.github/workflows/correctness-guardrails.yml) to find interaction,

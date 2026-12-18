@@ -46,6 +46,9 @@ def relative_motion():
     payload = state.get("payload")
     question_loaded(state, state.get("question_id"))
     equation_controls(generator, kind, state, state.key("more_equations"), generator.stored_metadata())
+    from utils.planning_workspace import render_planning_workspace
+    from utils.relative_support import organizer_groups
+    render_planning_workspace(state, organizer_groups(payload))
     left, right = st.columns([1, 1.25])
     with left:
         st.pyplot(generator.generate_diagram(payload["diagram_data"], kind, difficulty))

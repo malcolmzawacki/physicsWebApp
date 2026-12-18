@@ -12,6 +12,8 @@ from utils.force_motion_match import (
     graph_description, graph_kind, new_attempt, render_motion, render_motion_graph, submit_attempt,
 )
 from utils.graph_cards import graph_cards, selected_indices
+from utils.motion_match_support import organizer_groups
+from utils.planning_workspace import render_planning_workspace
 from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
 from utils.ui_state import State
@@ -83,6 +85,7 @@ def render_force_motion_match():
             if state.get("display") == "Position + velocity graphs":
                 state.set("display", "Mixed graph types")
             display = st.selectbox("Motion display", MOTION_DISPLAYS, key=state.key("display"))
+    render_planning_workspace(state, organizer_groups(display))
     if attempt["hint_used"]:
         st.info("First compare opposing forces. Net force determines acceleration; the velocity may point either way. An object speeds up when velocity and acceleration point the same way and slows down when they point opposite ways.")
     letters = "ABCD"

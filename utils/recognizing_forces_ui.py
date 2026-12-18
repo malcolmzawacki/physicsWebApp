@@ -5,6 +5,8 @@ import streamlit as st
 
 from utils.activity_flow import next_question_countdown
 from utils.force_activity_ui import question_title
+from utils.planning_workspace import render_planning_workspace
+from utils.recognition_support import organizer_groups
 from utils.session_progress import question_loaded, record_answer
 from utils.recognizing_forces import (
     FORCE_LABELS, PRACTICE_SETS, SCENARIO_BY_ID, available_scenarios,
@@ -67,6 +69,7 @@ def render_recognizing_forces():
     if attempt["hint_used"]:
         st.caption(scenario.hint)
 
+    render_planning_workspace(state, organizer_groups())
     with st.form(state.key(f"form_{question_id}")):
         columns = st.columns(2)
         selected = []

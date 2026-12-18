@@ -165,7 +165,8 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
     if difficulties:
         state.set("difficulty", difficulty)
 
-    question_id = state.get("question_id", 0)
+    state.ensure("question_id", 0)
+    question_id = state.get("question_id")
     if callable(boards) and not state.has("board"):
         if state.has(f"answer_{question_id}_0") or state.has("draft"):
             # A running session may still have answers from the old fixed board.
@@ -197,6 +198,10 @@ def render_practice(title, instructions, boards, equation, expanded_equation, hi
             with column:
                 render_card(card)
 
+    if title in MOMENTUM_ACTIVITIES:
+        from utils.momentum_board_support import BOARD_SUPPORT
+        from utils.planning_workspace import render_planning_workspace
+        render_planning_workspace(state, BOARD_SUPPORT[title].organizer_groups(board.givens))
     if used_hint:
         controls.info(hint)
     with controls.form(state.key(f"form_{question_id}")):

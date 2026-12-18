@@ -7,6 +7,21 @@ from utils.word_lists import random_noun
 from utils.setup_schema import make_setup
 from utils.quantities import equation
 
+
+def _worksheet_trip(noun, difficulty, first, second, third=None):
+    """Keep exactly the distance/time or speed/time pairs disclosed in each leg."""
+    steps = []
+    for index, (distance, time, speed, direction) in enumerate([first, second] + ([third] if third else [])):
+        suffix = f" {direction}" if direction else ""
+        if difficulty == "Easy" or index == 2:
+            steps.append(f"{distance} m{suffix} in {time} s")
+        elif index == 0:
+            steps.append(f"{speed} m/s{suffix} for {time} s")
+        else:
+            steps.append(f"{speed} m/s{suffix} over {distance} m")
+    return noun, steps
+
+
 class ConstantMotionGenerator(BaseGenerator):
     def __init__(self):
         super().__init__(state_prefix="const_motion_")
@@ -101,7 +116,9 @@ class ConstantMotionGenerator(BaseGenerator):
              \n and finally {d3} meters in {t3} seconds.
               \n What is the average speed of the {noun}? """
         
-        return {"question": question, "answers": [answer], "units": [unit]}
+        return {"question": question, "answers": [answer], "units": [unit],
+                "worksheet_trip": _worksheet_trip(noun, difficulty, (d1,t1,s1,""), (d2,t2,s2,""),
+                                                  (d3,t3,s3,"") if difficulty == "Hard" else None)}
     
 
     def average_velocity_question(self, difficulty):
@@ -160,7 +177,9 @@ class ConstantMotionGenerator(BaseGenerator):
              \n and finally {d3} meters {direct3} in {t3} seconds.
               \n What is the average velocity of the {noun}? """
         
-        return {"question": question, "answers": [answer], "units": [unit]}
+        return {"question": question, "answers": [answer], "units": [unit],
+                "worksheet_trip": _worksheet_trip(noun, difficulty, (d1,t1,s1,direct1), (d2,t2,s2,direct2),
+                                                  (d3,t3,s3,direct3) if difficulty == "Hard" else None)}
     
 
 
@@ -233,7 +252,9 @@ class ConstantMotionGenerator(BaseGenerator):
               \n What is the total distance travelled by the {noun}? What is the net displacement?
               \n What is the average speed of the {noun}? The average velocity?"""
         
-        return {"question": question, "answers": answer, "units": unit}
+        return {"question": question, "answers": answer, "units": unit,
+                "worksheet_trip": _worksheet_trip(noun, difficulty, (d1,t1,s1,direct1), (d2,t2,s2,direct2),
+                                                  (d3,t3,s3,direct3) if difficulty == "Hard" else None)}
 
     def stored_metadata(self) -> dict[str, dict]:
         """Return metadata mapping for this generator."""

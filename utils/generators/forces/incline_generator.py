@@ -90,18 +90,22 @@ class InclineGenerator(BaseGenerator):
         noun = random_noun()
         mass = ri(1,25)
         if solve_for == "angle":
+            given = {"Coefficient of static friction": f'{q_nums["static coeff"]:.4f}'}
+            target = "Find the steepest angle at which it stays at rest."
             question = f"""A {mass} kg {noun} sits at rest on an inclined plane.
             The coefficient of static friction between the {noun} and the plane is {q_nums["static coeff"]:.4f}.
             What is the maximum angle of the inclined plane that keeps the object at rest?"""
             answer = [q_nums["angle"]]
             unit = ["Angle (degrees)"]
         else:
+            given = {"Incline angle": f'{q_nums["angle"]}°'}
+            target = "Find the smallest coefficient of static friction that keeps it at rest."
             question = f"""A {mass} kg {noun} sits at rest on an inclined plane.
             The plane sits at an angle of {q_nums["angle"]} degrees.
             What is the minimum coefficient of static friction between the {noun} and the plane?"""
             answer = [q_nums["static coeff"]]
             unit = ["Coefficient of Static Friction"]
-        return {"question": question, "answers": answer, "units": unit}
+        return self._incline_problem(question, answer, unit, noun, mass, given, target)
     
     def frictionless_incline(self, solve_for = None):
         """solve for options are: angle, or accel"""
@@ -115,17 +119,21 @@ class InclineGenerator(BaseGenerator):
         noun = random_noun()
         mass = ri(1,25)
         if solve_for == "angle":
-            question = f"""A {mass} kg {noun} accelerates down an inclined plane at a rate of {accel:.4f}.
+            given = {"Downhill acceleration": f"{accel:.4f} m/s²"}
+            target = "Find the incline angle."
+            question = f"""A {mass} kg {noun} accelerates down an inclined plane at {accel:.4f} m/s².
             What is the angle of the inclined plane?"""
             answer = [q_nums["angle"]]
             unit = ["Angle (degrees)"]
         else:
+            given = {"Incline angle": f'{q_nums["angle"]}°'}
+            target = "Find the downhill acceleration."
             question = f"""A {mass} kg {noun} accelerates down an inclined plane.
             The plane sits at an angle of {q_nums["angle"]} degrees.
             What is the acceleration of the {noun} down the plane?"""
             answer = [accel]
-            unit = [f"{noun}'s acceleration (m/s^2)"]
-        return {"question": question, "answers": answer, "units": unit}
+            unit = [f"{noun}'s acceleration (m/s²)"]
+        return self._incline_problem(question, answer, unit, noun, mass, given, target)
     
         
     def kinetic_friction_incline(self, solve_for = None):
@@ -142,16 +150,28 @@ class InclineGenerator(BaseGenerator):
         mass = ri(1,25)
 
         if solve_for == "accel":
-            question = f"""A {mass} kg {noun} accelerates down an inclined plane.
+            given = {"Incline angle": f'{q_nums["angle"]}°', "Coefficient of kinetic friction": f"{coeff:.4f}"}
+            target = "Find the downhill acceleration."
+            question = f"""A {mass} kg {noun} slides downhill on an inclined plane.
             The plane sits at an angle of {q_nums["angle"]} degrees.
             The coefficient of kinetic friction between the {noun} and the plane is {coeff:.4f}.
             What is the acceleration of the {noun} down the plane?"""
             answer = [accel]
-            unit = [f"{noun}'s acceleration (m/s^2)"]
+            unit = [f"{noun}'s acceleration (m/s²)"]
         else:
-            question = f"""A {mass} kg {noun} accelerates down an inclined plane at a rate of {accel:.4f}.
+            given = {"Downhill acceleration": f"{accel:.4f} m/s²", "Incline angle": f'{q_nums["angle"]}°'}
+            target = "Find the coefficient of kinetic friction."
+            question = f"""A {mass} kg {noun} slides downhill on an inclined plane.
+            Its downhill acceleration is {accel:.4f} m/s².
             The plane sits at an angle of {q_nums["angle"]} degrees.
             What is the coefficient of kinetic friction between the {noun} and the plane?"""
             answer = [coeff]
             unit = ["Coefficient of Kinetic Friction"]
-        return {"question": question, "answers": answer, "units": unit}
+        return self._incline_problem(question, answer, unit, noun, mass, given, target)
+
+    @staticmethod
+    def _incline_problem(question, answers, units, noun, mass, given, target):
+        """Carry the displayed objects, givens and target into worksheet support."""
+        return {"question": question, "answers": answers, "units": units, "extras": {
+            "incline": {"object": noun, "given": {"Mass": f"{mass} kg", **given}, "target": target},
+        }}

@@ -22,5 +22,13 @@ def force_graph_figure(profile, *, for_print=False):
     axis.plot(times, forces, color="black" if for_print else "#1d4ed8", linewidth=2, marker="o", markersize=4)
     axis.set(xlabel="Time (s)", ylabel="Net force (N)",
              xticks=sorted(set(times)), yticks=sorted({0, *forces}))
+    if for_print:
+        axis.tick_params(axis="y", labelsize=8)
+        for value, label in zip(axis.get_yticks(), axis.get_yticklabels()):
+            # Leave space around zero on asymmetric graphs without moving the ticks.
+            if 0 < abs(value) < 0.15 * (upper - lower):
+                label.set_verticalalignment("top" if value < 0 else "bottom")
+            else:
+                label.set_verticalalignment("center")
     axis.grid(alpha=0.25)
     return figure

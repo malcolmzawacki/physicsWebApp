@@ -5,12 +5,14 @@ import random
 import streamlit as st
 
 from utils.activity_flow import next_question_countdown
+from utils.diagram_builder_support import organizer_groups
 from utils.force_activity_ui import question_title, separate_assumptions
 from utils.force_diagram_builder import (
     SIZE_LABELS, SYMBOLS, describe_builder, new_builder_attempt,
     render_builder_diagram, submit_builder,
 )
 from utils.force_diagram_match import CASE_BY_ID, SHORT_LABELS, ForceArrow, available_cases
+from utils.planning_workspace import render_planning_workspace
 from utils.recognizing_forces import FORCE_LABELS, PRACTICE_SETS
 from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
@@ -64,6 +66,7 @@ def render_force_diagram_builder():
                    "Your diagram updates as you edit; use Check diagram to submit it.", assumptions)
     st.write(prompt)
     st.markdown(f"Build forces on **{case.scenario.target}**. **Select all that apply.**")
+    render_planning_workspace(state, organizer_groups())
     if attempt["hint_used"]:
         st.info(case.scenario.hint + " Decide which interactions act on the object, their directions, and whether opposing forces balance.")
 

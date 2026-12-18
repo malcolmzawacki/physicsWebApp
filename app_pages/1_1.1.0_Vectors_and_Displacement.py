@@ -44,7 +44,8 @@ class dist_disp:
       generator = DistDispGenerator()
       metadata = generator.stored_metadata()
       ui = interface(prefix, title, generator, metadata, difficulties)
-      ui.unified_smart_layout()
+      from utils.distance_support import organizer_groups
+      ui.unified_smart_layout(planner=organizer_groups)
 
 
 class vectors:

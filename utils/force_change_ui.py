@@ -9,8 +9,10 @@ from utils.force_change import (
     CASE_BY_ID, PRACTICE_SETS, accepted, available_cases, change_description,
     explanation, new_attempt, render_change_diagram, submit_attempt,
 )
+from utils.force_change_support import organizer_groups
 from utils.force_motion_match_ui import data_url
 from utils.graph_cards import graph_cards, selected_indices
+from utils.planning_workspace import render_planning_workspace
 from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
 from utils.ui_state import State
@@ -64,6 +66,7 @@ def render_force_change():
                        "The same cart stays on a level, frictionless track. Air resistance is ignored. Its mass, 20 N weight and 20 N normal force stay unchanged. A hand pushes right; a winch-controlled rope can pull left. Zero means no contact/pull. Each choice changes just one horizontal interaction and then holds its new force constant.",
                        "A force change does not instantly change velocity. Judge the motion immediately afterward, before the cart could stop or reverse.")
         st.markdown(f"{case.motion}  \n**P = {case.initial.push * 10} N → · T = {case.initial.pull * 10} N ←**  \n{case.request} **Check all that apply.**")
+    render_planning_workspace(state, organizer_groups())
     if attempt["hint_used"]:
         st.info("Find the required acceleration first. Then compare the rightward push with the leftward rope pull. Balanced forces mean no acceleration; a force opposite the current velocity slows the cart.")
     letters = "ABCD"

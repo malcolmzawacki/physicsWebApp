@@ -8,6 +8,8 @@ from utils.force_ranking import (
     COMPARISONS, MASS_PATTERNS, QUANTITIES, new_attempt, ranking_text,
     ranking_value, render_rank_diagram, submit_attempt,
 )
+from utils.planning_workspace import render_planning_workspace
+from utils.ranking_support import organizer_groups
 from utils.session_progress import question_loaded, record_answer
 from utils.force_activity_ui import force_activity_header as render_header
 from utils.ui_state import State
@@ -84,6 +86,7 @@ def render_force_ranking():
     with st.expander("Text descriptions of diagrams"):
         for letter,case in zip("ABCD",cases):
             st.write(f"**{letter}:** {case.description}")
+    render_planning_workspace(state, organizer_groups(quantity, comparison))
     with st.form(state.key(f"form_{qid}")):
         ranks=[]
         for i,(col,letter) in enumerate(zip(st.columns(4),"ABCD")):

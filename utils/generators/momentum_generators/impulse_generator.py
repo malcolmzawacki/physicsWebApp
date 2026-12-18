@@ -1,6 +1,7 @@
 import random
 from math import floor
 from utils.generators.base_generator import BaseGenerator
+from utils.impulse_support import INITIAL_DIRECTION_CONVENTION
 
 #from base_generator import BaseGenerator
 from utils.word_lists import random_noun
@@ -177,7 +178,7 @@ class ImpulseGenerator(BaseGenerator):
             v_i = random.randint(9,20)
             acc = random.randint(2, floor((v_i**(0.5))))
             time = random.randint(2, floor((v_i**(0.5))))
-            sign = random.choice([(1,"speeds up"),(-1,"slows down")]) # half the time loses momentum
+            sign = random.choice([(1, "increases"), (-1, "decreases")])
             acc*=sign[0]
             delta_v = acc*time
             force = mass*acc
@@ -190,26 +191,26 @@ class ImpulseGenerator(BaseGenerator):
                     "time"])
            
             if solve_for == "change in velocity":
-                question = f"""A {force} Newton force pushes a {mass} kg {noun} for {time} seconds. 
-                How much does the {noun}'s velocity change?"""
+                question = f"""A force of {force} N acts on a {mass} kg {noun} for {time} seconds.
+                What is the signed change in velocity?"""
                 answer = [delta_v]
                 unit = ["Change in Velocity (m/s)"]
             
             elif solve_for == "mass":
-                question = f"""A {force} Newton force pushes a {noun} for {time} seconds. 
-                If the {noun} {sign[1]} by {abs(delta_v)} m/s as a result, what is the mass of the {noun}?"""
+                question = f"""A force of {force} N acts on a {noun} for {time} seconds.
+                Its velocity {sign[1]} by {abs(delta_v)} m/s. What is the mass of the {noun}?"""
                 answer = [mass]
                 unit = ["mass (kg)"]
 
             elif solve_for == "force":
-                question = f"""A {mass} kg {noun} {sign[1]} by {abs(delta_v)} m/s over {time} seconds.
-                How much force was needed to cause this?"""
+                question = f"""A {mass} kg {noun}'s velocity {sign[1]} by {abs(delta_v)} m/s over {time} seconds.
+                What signed force caused this change?"""
                 answer = [force]
                 unit = ["Force (N)"]
 
             else: # time
-                question = f"""A {force} Newton force pushes a {mass} kg {noun}. 
-                 The {noun} {sign[1]} by {abs(delta_v)} m/s. How much time was the force applied for?"""
+                question = f"""A force of {force} N acts on a {mass} kg {noun}.
+                 Its velocity {sign[1]} by {abs(delta_v)} m/s. How long was the force applied?"""
                 answer = [time]
                 unit = ["Time (s)"]
 
@@ -219,7 +220,7 @@ class ImpulseGenerator(BaseGenerator):
             v_i = random.randint(9,20)
             acc = random.randint(2, floor((v_i**(0.5))))
             time = random.randint(2, floor((v_i**(0.5))))
-            sign = random.choice([(1,"speeds up"),(-1,"slows down")]) # half the time loses momentum
+            sign = random.choice([(1, "increases"), (-1, "decreases")])
             acc*=sign[0]
             delta_v = acc*time
             v_f = v_i + delta_v
@@ -235,30 +236,30 @@ class ImpulseGenerator(BaseGenerator):
                 ])
            
             if solve_for == "initial velocity":
-                question = f"""A {force} Newton force pushes a {mass} kg {noun} for {time} seconds. 
-                The {noun} {sign[1]} to {v_f} m/s.
-                What was the initial velocity of the {noun}?"""
+                question = f"""A force of {force} N acts on a {mass} kg {noun} for {time} seconds.
+                Its final velocity is {v_f} m/s.
+                What was its signed initial velocity?"""
                 answer = [v_i]
                 unit = ["Initial Velocity (m/s)"]
             elif solve_for == "final velocity":
-                question = f"""A {force} Newton force pushes a {mass} kg {noun} for {time} seconds.
+                question = f"""A force of {force} N acts on a {mass} kg {noun} for {time} seconds.
                 If the velocity of the {noun} was originally {v_i} m/s, 
-                what is the final velocity of the {noun}?"""
+                what is its signed final velocity?"""
                 answer = [v_f]
                 unit = ["Final Velocity (m/s)"]
             elif solve_for == "mass":
-                question = f"""A {force} Newton force pushes a {noun} for {time} seconds. 
-                If the {noun} {sign[1]} from {v_i} m/s to {v_f} m/s, what is the mass of the {noun}?"""
+                question = f"""A force of {force} N acts on a {noun} for {time} seconds.
+                Its velocity changes from {v_i} m/s to {v_f} m/s. What is its mass?"""
                 answer = [mass]
                 unit = ["Mass (kg)"]
             elif solve_for == "force":
-                question = f"""A {mass} kg {noun} {sign[1]} from {v_i} m/s to {v_f} m/s over {time} seconds.
-                How much force was needed to cause this?"""
+                question = f"""A {mass} kg {noun}'s velocity changes from {v_i} m/s to {v_f} m/s over {time} seconds.
+                What signed force caused this change?"""
                 answer = [force]
                 unit = ["Force (N)"]
             else: # time
-                question = f"""A {force} Newton force pushes a {mass} kg {noun}. 
-                 The {noun} {sign[1]} from {v_i} m/s to {v_f} m/s. 
+                question = f"""A force of {force} N acts on a {mass} kg {noun}.
+                 Its velocity changes from {v_i} m/s to {v_f} m/s.
                  How much time was the force applied for?"""
                 answer = [time]
                 unit = ["Time (s)"]
@@ -273,7 +274,12 @@ class ImpulseGenerator(BaseGenerator):
                 values["initial velocity"] = ("Initial velocity (m/s)", v_i)
                 values["final velocity"] = ("Final velocity (m/s)", v_f)
         givens = dict(pair for key, pair in values.items() if key != solve_for)
-        return {"question": question, "answers": answer, "units": unit, "extras": {"givens": givens}}
+        extras = {"givens": givens}
+        if difficulty != "Easy":
+            extras["impulse_object"] = noun
+            extras["impulse_sign_convention"] = INITIAL_DIRECTION_CONVENTION
+            question = f"{question} {INITIAL_DIRECTION_CONVENTION}"
+        return {"question": question, "answers": answer, "units": unit, "extras": extras}
 
 
     def change_in_momentum(self, difficulty, solve_for = None):
@@ -327,7 +333,7 @@ class ImpulseGenerator(BaseGenerator):
            
             if solve_for == "change in momentum":
                 question = f"""A {mass} kg {noun} {sign[1]} from {v_i} m/s to {v_f} m/s.
-                What is the change in the {noun}'s momentum?"""
+                What is the signed change in momentum?"""
                 answer = [delta_p]
                 unit = ["Change in Momentum (Ns)"]
 
@@ -341,7 +347,7 @@ class ImpulseGenerator(BaseGenerator):
             else: # change in velocity
                 question = f"""A {mass} kg {noun} {sign[1]}.
                 It started with a momentum of {mass*v_i} Ns, and ended with {mass*v_f} Ns.
-                How much did the velocity of the {noun} change?"""
+                What is the signed change in velocity?"""
                 answer = [delta_v]
                 unit = ["Change in Velocity (m/s)"]
 
@@ -366,13 +372,13 @@ class ImpulseGenerator(BaseGenerator):
             if solve_for == "initial velocity":
                 question = f"""A {mass} kg {noun} {sign[1]}, changing its momentum by {delta_p} Ns.
                 It ends up moving at {v_f} m/s.
-                What was the initial velocity of the {noun}?"""
+                What was the signed initial velocity of the {noun}?"""
                 answer = [v_i]
                 unit = ["Initial Velocity (m/s)"]
             elif solve_for == "final velocity":
                 question = f"""A {mass} kg {noun} {sign[1]} from {v_i} m/s, 
                 changing its momentum by {delta_p} Ns.
-                What is the final velocity of the {noun}?"""
+                What is the signed final velocity of the {noun}?"""
                 answer = [v_f]
                 unit = ["Final Velocity (m/s)"]
             elif solve_for == "mass":
@@ -383,7 +389,7 @@ class ImpulseGenerator(BaseGenerator):
                 unit = ["Mass (kg)"]
             else: # change in momentum
                 question = f"""A {mass} kg {noun} {sign[1]} from {v_i} m/s to {v_f} m/s.
-                What is the change in the {noun}'s momentum?"""
+                What is the signed change in momentum?"""
                 answer = [delta_p]
                 unit = ["Change in Momentum (Ns)"]
         if difficulty == "Easy":
@@ -396,7 +402,10 @@ class ImpulseGenerator(BaseGenerator):
             values = {"mass": ("Mass (kg)", mass), "initial velocity": ("Initial velocity (m/s)", v_i),
                       "final velocity": ("Final velocity (m/s)", v_f), "change in momentum": ("Δp (Ns)", delta_p)}
         givens = dict(pair for key, pair in values.items() if key != solve_for)
-        return {"question": question, "answers": answer, "units": unit, "extras": {"givens": givens}}
+        question = f"{question} {INITIAL_DIRECTION_CONVENTION}"
+        return {"question": question, "answers": answer, "units": unit,
+                "extras": {"givens": givens, "impulse_object": noun,
+                           "impulse_sign_convention": INITIAL_DIRECTION_CONVENTION}}
 
     def _format_signed_value(self, value: int, unit: str) -> str:
         return f"{value} {unit}"
@@ -462,7 +471,7 @@ class ImpulseGenerator(BaseGenerator):
             p_i = random.randint(10, 60)
             delta_p = random.randint(4, p_i - 1) * random.choice([-1, 1])
             p_f = p_i + delta_p
-            question = f"Use the diagram below to find the change in momentum for the {noun}."
+            question = f"Use the diagram to find the signed change in momentum for the {noun}. Right is positive."
             options, correct = self._build_delta_p_options(delta_p, "Ns")
             diagram_data = self._diagram_payload(mass, p_i, p_f, "momentum")
             unit = ["Change in Momentum (Ns)"]
@@ -485,11 +494,11 @@ class ImpulseGenerator(BaseGenerator):
         diagram_data = self._diagram_payload(mass, v_i, v_f, "velocity")
 
         if difficulty == "Medium":
-            question = f"Use the diagram to find the change in momentum for the {noun}."
+            question = f"Use the diagram to find the signed change in momentum for the {noun}. Right is positive."
             options, correct = self._build_delta_p_options(delta_p, "Ns")
             unit = ["Change in Momentum (Ns)"]
         else:
-            question = "Use the diagram to choose the force-time pair that matches the impulse."
+            question = "Use the diagram to choose the force-time pair that matches the impulse. Right is positive."
             options, correct = self._build_force_time_options(delta_p)
             unit = ["Impulse (N*s)"]
 

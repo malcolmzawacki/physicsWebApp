@@ -105,6 +105,7 @@ def inventory():
 
 
 def main():
+    from tools.activity_support import support_table
     rows = inventory()
     reviews_path = ROOT / "docs/organizing_help_reviews.json"
     reviews = json.loads(reviews_path.read_text(encoding="utf-8")) if reviews_path.exists() else {}
@@ -113,12 +114,12 @@ def main():
     stale = set(reviews) - ids
     if stale: raise ValueError(f"Review records no longer match inventory: {sorted(stale)}")
     route_count = len({row["route"] for row in rows})
-    text = f"""# Organizing-help activity and problem-type inventory
+    text = f"""# Activity supports and organizing-help reviews
 
 Generated from the current route catalog and generator/worksheet metadata, with
 explicit adapters for custom pages. **{route_count} routes; {len(rows)} problem-type/mode rows.**
 
-A blank **Review** or **Findings / next work** cell means **not yet evaluated for
+{support_table(rows)}A blank **Review** or **Findings / next work** cell means **not yet evaluated for
 organizing help**. Discovery is not review, migration, or proof of readiness.
 Previously passing solve-for and payload tests do not fill these review cells.
 Recorded assessments are limited to the migrated families listed below.

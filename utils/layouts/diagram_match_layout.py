@@ -12,7 +12,8 @@ from utils.graph_cards import graph_cards, prepare_images, selected_index
 def render_diagram_match_layout(title: str, prefix: str,
         payload_factory: Callable[[Dict[str, object]], Dict[str, object]],
         controls: Optional[Callable[[State], Dict[str, object]]] = None,
-        generate_label: str = "Generate New Matching Set", auto_advance_timer: float = 3.0) -> None:
+        generate_label: str = "Generate New Matching Set", auto_advance_timer: float = 3.0,
+        planner=None) -> None:
     state = State(prefix)
     state.ensure("stars", 0)
     state.ensure("question_id", 0)
@@ -49,6 +50,9 @@ def render_diagram_match_layout(title: str, prefix: str,
     options = payload.get("option_diagrams", [])
     labels = payload.get("choice_labels") or [chr(65 + i) for i in range(len(options))]
     st.write(payload.get("prompt", "Select the matching diagram:"))
+    if planner:
+        from utils.planning_workspace import render_planning_workspace
+        render_planning_workspace(state, planner(settings))
     if not options:
         st.info(f"Click '{generate_label}' to see the options.")
         return

@@ -13,6 +13,25 @@ from xtrct_docs.dynamics_activity_adapter import LETTERS
 
 
 class DynamicsWorksheets(unittest.TestCase):
+    def test_reference_force_labels_clear_the_vertical_shaft(self):
+        from dataclasses import asdict
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from xtrct_docs.dynamics_activity_adapter import _panels
+        for case in motion.CASES:
+            panel = dict(kind="forces", data=[asdict(a) for a in case.arrows], label="Given forces")
+            figure = _panels({"panels": [panel]})
+            try:
+                canvas = FigureCanvasAgg(figure)
+                canvas.draw()
+                ax = figure.axes[0]
+                center = ax.transData.transform((0, 0))[0]
+                for text in ax.texts:
+                    if text.get_text():
+                        box = text.get_window_extent(canvas.get_renderer())
+                        self.assertFalse(box.x0 <= center <= box.x1, (case.id, text.get_text()))
+            finally:
+                figure.clear()
+
     def test_print_force_labels_do_not_overlap(self):
         from dataclasses import asdict
         from matplotlib.backends.backend_agg import FigureCanvasAgg

@@ -2,12 +2,13 @@ from docx import Document
 from docx.shared import Inches, Pt
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
 from docx.enum.section import WD_SECTION_START
-from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 import os
 from utils.problem_payload import payload_from_dict
 from xtrct_docs.rich_text import add_question, add_markdown, add_inline
+from xtrct_docs.worksheet_emphasis import emphasis_pattern
+from xtrct_docs.print_styles import add_student_line, configure_styles, print_units, style_grid
 
 
 def _remove_table_borders(table):
@@ -108,35 +109,6 @@ def _start_question_block(doc):
     cell.add_paragraph()
     return container, cell
 
-def _get_or_create_tc_pr(cell):
-    tc = cell._tc
-    tc_pr = tc.find(qn('w:tcPr'))
-    if tc_pr is None:
-        tc_pr = OxmlElement('w:tcPr')
-        tc.insert(0, tc_pr)
-    return tc_pr
-
-
-def _shade_cell(cell, fill="E6E6E6"):
-    tc_pr = _get_or_create_tc_pr(cell)
-    shd = tc_pr.find(qn('w:shd'))
-    if shd is None:
-        shd = OxmlElement('w:shd')
-        tc_pr.append(shd)
-    shd.set(qn('w:val'), 'clear')
-    shd.set(qn('w:color'), 'auto')
-    shd.set(qn('w:fill'), fill)
-
-
-def _style_button_cell(cell):
-    _shade_cell(cell)
-    for paragraph in cell.paragraphs:
-        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        paragraph.paragraph_format.space_after = Pt(0)
-        paragraph.paragraph_format.space_before = Pt(0)
-        for run in paragraph.runs:
-            run.bold = True
-
 
 def _add_button_group(target_cell, unit_label, options, total_width_inches=None):
     if not options:
@@ -148,11 +120,9 @@ def _add_button_group(target_cell, unit_label, options, total_width_inches=None)
     label_para.paragraph_format.space_after = Pt(2)
     for run in label_para.runs:
         run.bold = True
+        run.font.size = Pt(10)
 
     button_table = target_cell.add_table(rows=1, cols=len(options))
-    button_table.style = 'Table Grid'
-    button_table.autofit = False
-    _prepare_table_block(button_table)
 
     available_width = total_width_inches if total_width_inches is not None else 2.4
     min_per_option = 0.7
@@ -166,7 +136,8 @@ def _add_button_group(target_cell, unit_label, options, total_width_inches=None)
         button_cell = button_table.cell(0, idx)
         button_cell.width = column_width
         button_cell.text = option
-        _style_button_cell(button_cell)
+    style_grid(button_table)
+    _prepare_table_block(button_table)
 
 
 
@@ -238,24 +209,14 @@ def create_answer_table(target, problem_units, problem_number, compact=False):
         final_answers_para.paragraph_format.space_after = Pt(2)
     final_answers_run = final_answers_para.add_run("Final Answers:")
     final_answers_run.bold = True
+    final_answers_run.font.size = Pt(10)
 
     num_parts = len(problem_units)
     table = target.add_table(rows=2, cols=num_parts)
     table.alignment = WD_TABLE_ALIGNMENT.LEFT
-    table.style = 'Table Grid'
 
-    for i, unit in enumerate(problem_units):
-        header_cell = table.cell(0, i)
-        header_cell.text = unit
-        header_cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        for paragraph in header_cell.paragraphs:
-            for run in paragraph.runs:
-                run.bold = True
-
-    for i in range(num_parts):
-        answer_cell = table.cell(1, i)
-        answer_cell.text = ""
-        answer_cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for cell, unit in zip(table.rows[0].cells, problem_units):
+        cell.text = unit
 
     if hasattr(target, 'width'):
         available_width = _cell_content_width_inches(target)
@@ -270,14 +231,7 @@ def create_answer_table(target, problem_units, problem_number, compact=False):
             cell.width = column_width
 
     table.rows[1].height = Inches(0.32 if compact else 0.5)
-    if compact:
-        for row in table.rows:
-            for cell in row.cells:
-                for paragraph in cell.paragraphs:
-                    paragraph.paragraph_format.space_before = Pt(0)
-                    paragraph.paragraph_format.space_after = Pt(0)
-                    paragraph.paragraph_format.line_spacing = 1
-
+    style_grid(table)
     _prepare_table_block(table)
 
 
@@ -307,9 +261,39 @@ def format_answer_key_value(value):
     return "0" if text == "-0" else text
 
 
+def _add_parts(cell, parts, simple_text):
+    """Keep each response area visually subordinate to its own prompt."""
+    for part in parts:
+        prompt = (part.get("simple_prompt") if simple_text else None) or part["prompt"]
+        choices = part["choices"]
+        if prompt:
+            line = cell.add_paragraph()
+            line.paragraph_format.left_indent = Inches(.15)
+            line.paragraph_format.space_before = Pt(3)
+            line.paragraph_format.keep_with_next = bool(choices)
+            line.add_run(prompt).bold = True
+            if not choices:
+                line.add_run("  __________")
+        if choices:
+            line = cell.add_paragraph()
+            line.paragraph_format.left_indent = Inches(.38)
+            line.paragraph_format.keep_together = True
+            for index, choice in enumerate(choices):
+                if index:
+                    if part.get("stacked"):
+                        line.add_run().add_break()
+                    else:
+                        line.add_run("     •     ")
+                if len(choice) > 2 and choice[1:3] in (") ", ". ") and choice[0].isalpha():
+                    line.add_run(choice[:2]).bold = True
+                    choice = choice[2:]
+                line.add_run(print_units(choice))
+
+
 def create_doc(title: str, question_generator, number_of_docs: int, tables: bool = True,
                include_graphs: bool = True, *, output_path=None, open_document: bool = True,
-               include_answer_key: bool = True, answer_key_new_page: bool = False):
+               include_answer_key: bool = True, answer_key_new_page: bool = False, number_versions: bool = True,
+               simple_text: bool = False, bold_info: bool = False):
   if not callable(question_generator):
       raise TypeError("question_generator must be a callable returning fresh sections for each version")
   if not isinstance(number_of_docs, int) or number_of_docs < 1:
@@ -318,20 +302,16 @@ def create_doc(title: str, question_generator, number_of_docs: int, tables: bool
   for page in doc.sections:
       page.top_margin = page.bottom_margin = Inches(0.5)
       page.left_margin = page.right_margin = Inches(0.5)
-  normal = doc.styles['Normal'].paragraph_format
-  normal.space_before = Pt(0)
-  normal.space_after = Pt(0)
-  normal.line_spacing = 1
+  configure_styles(doc)
   answer_key = [] 
   for doc_num in range(1, number_of_docs + 1):
       if doc_num != 1:
           doc.add_section(WD_SECTION_START.ODD_PAGE)
       questions = question_generator()
-      header = doc.add_heading(f'{title} {doc_num}', 0)
+      header = doc.add_heading(f'{title} {doc_num}' if number_versions else title, 0)
       header.paragraph_format.keep_with_next = True
-      name_line = doc.add_paragraph(f'Name: _____________________________________________ Date: __________________')
-      name_line.paragraph_format.keep_with_next = True
-      name_line.paragraph_format.space_after = Pt(6)
+      doc.add_paragraph().paragraph_format.keep_with_next = True
+      add_student_line(doc)
       
       problem_number = 1
       version_answers = {}
@@ -342,10 +322,10 @@ def create_doc(title: str, question_generator, number_of_docs: int, tables: bool
          heading = section["heading"]
          section_heading = doc.add_heading(f"Section {section_num}: {heading}", level=2)
          section_heading.paragraph_format.keep_with_next = True
-         instructions = section.get("section_instructions")
+         instructions = (section.get("simple_instructions") if simple_text else None) or section.get("section_instructions")
          if instructions:
-             instructions_para = add_markdown(doc, instructions)
-             instructions_para.paragraph_format.keep_with_next = True
+             cues = emphasis_pattern(tuple(section.get("emphasis_terms", ()))) if bold_info else None
+             add_markdown(doc, instructions, emphasis=cues, paragraph_style="Worksheet directions")
          spaces = section["gap"]
          section_answers = []
 
@@ -353,7 +333,7 @@ def create_doc(title: str, question_generator, number_of_docs: int, tables: bool
             container_table, container_cell = _start_question_block(doc)
             payload = payload_from_dict(problem)
             problem = {**payload.extras, "question": payload.question, "answers": payload.answers,
-                       "units": payload.units, "diagram_data": payload.diagram_data,
+                       "units": [print_units(unit) for unit in payload.units], "diagram_data": payload.diagram_data,
                        "button_options": payload.button_options}
             raw_graph = problem.get("graph")
             if raw_graph is None:
@@ -373,7 +353,15 @@ def create_doc(title: str, question_generator, number_of_docs: int, tables: bool
             problem_is_multi = is_multipart_question(problem)
             button_options = payload.button_options
             side_by_side_layout = bool(button_options) and problem.get("side_by_side") and graph_data is not None
-            text = "" if suppress_question_text else payload.question
+            text = (problem.get("simple_question") if simple_text else None) or payload.question
+            text = print_units(text)
+            if suppress_question_text:
+                text = ""
+            parts = problem.get("worksheet_parts", ())
+            emphasis = None
+            if bold_info:
+                emphasis = emphasis_pattern(tuple(problem.get("emphasis_terms", ())),
+                                            problem.get("auto_emphasis", True))
             inset_layout = bool(problem.get("inset_diagram") and graph_data is not None)
             if inset_layout:
                 _clear_cell(container_cell)
@@ -390,7 +378,8 @@ def create_doc(title: str, question_generator, number_of_docs: int, tables: bool
                     cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
                     _clear_cell(cell)
                     cell.add_paragraph()
-                last_question_para = add_question(layout.cell(0, 0), text, problem_number)
+                last_question_para = add_question(layout.cell(0, 0), text, problem_number, emphasis=emphasis)
+                _add_parts(layout.cell(0, 0), parts, simple_text)
                 import io
                 image = io.BytesIO()
                 if problem.get("inset_crop"):
@@ -416,25 +405,34 @@ def create_doc(title: str, question_generator, number_of_docs: int, tables: bool
                     paragraph.paragraph_format.line_spacing = Pt(1)
                     paragraph.paragraph_format.keep_with_next = False
             else:
-                last_question_para = add_question(container_cell, text, problem_number)
+                last_question_para = add_question(container_cell, text, problem_number, emphasis=emphasis)
+                if parts:
+                    # Align subsequent cart/case rows under the first label.
+                    first = container_cell.paragraphs[0]
+                    first.paragraph_format.left_indent = Inches(.25)
+                    first.paragraph_format.first_line_indent = Inches(-.25)
+                    first.paragraph_format.tab_stops.add_tab_stop(Inches(.25))
+                    first.runs[0].text = f"{problem_number}.\t"
+                _add_parts(container_cell, parts, simple_text)
             last_question_para.paragraph_format.keep_with_next = bool(graph_data is not None or section_tables or spaces)
             if not include_graphs and raw_graph is not None:
                 container_cell.add_paragraph("Diagram omitted for this export.")
             if problem.get("worksheet_table"):
                 rows = problem["worksheet_table"]
                 grid = container_cell.add_table(rows=len(rows), cols=len(rows[0]))
-                grid.style = "Table Grid"
-                grid.autofit = False
                 total_width = _cell_content_width_inches(container_cell)
                 widths = (0.65, 0.35) if len(rows[0]) == 2 else (0.30, 0.35, 0.35)
                 for column, share in zip(grid.columns, widths):
                     column.width = Inches(total_width * share)
                 for i, entries in enumerate(rows):
-                    for cell, column, value in zip(grid.rows[i].cells, grid.columns, entries):
+                    if "________" in entries:
+                        grid.rows[i].height = Inches(.29)
+                    for j, (cell, column, value) in enumerate(zip(grid.rows[i].cells, grid.columns, entries)):
                         cell.width = column.width
                         paragraph = cell.paragraphs[0]
-                        paragraph.paragraph_format.space_after = Pt(2)
-                        paragraph.add_run(value).bold = i == 0
+                        if value != "________":
+                            paragraph.add_run(value).bold = bold_info and j > 0
+                style_grid(grid)
                 _prepare_table_block(grid)
                 if problem.get("worksheet_table_followup"):
                     container_cell.add_paragraph(problem["worksheet_table_followup"])
@@ -523,7 +521,7 @@ def create_doc(title: str, question_generator, number_of_docs: int, tables: bool
                     for index, line in enumerate(answer.splitlines()):
                         if index:
                             paragraph.add_run().add_break()
-                        add_inline(paragraph, line.strip())
+                        add_inline(paragraph, print_units(line.strip()))
         if version_index < len(answer_key) - 1:
             doc.add_page_break()
 

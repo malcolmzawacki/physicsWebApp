@@ -14,6 +14,7 @@ def momentum():
     ui.unified_smart_layout(setup_workspace=True)
 
 def impulse():
+    from utils.impulse_support import organizer_groups
     from utils.generators.momentum_generators.impulse_generator import ImpulseGenerator
     title = "Impulse"
     prefix = "impulse"
@@ -23,10 +24,11 @@ def impulse():
     metadata = generator.stored_metadata()
     
     ui = interface(prefix, title, generator, metadata, difficulties)
-    ui.unified_smart_layout(diagram_title="Diagram", expanded=True)
+    ui.unified_smart_layout(diagram_title="Diagram", expanded=True, planner=organizer_groups)
 
 
 def collisions():
+    from utils.collisions_support import organizer_groups
     from utils.generators.momentum_generators.collision_generator import CollisionGenerator
     title = "Collisions"
     prefix = "collisions"
@@ -35,6 +37,6 @@ def collisions():
     worksheet_shortcut(title)
     metadata = generator.stored_metadata()
     ui = interface(prefix, title, generator, metadata, difficulties)
-    ui.unified_smart_layout()
+    ui.unified_smart_layout(planner=organizer_groups)
 
 
